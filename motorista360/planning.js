@@ -1,0 +1,4 @@
+import {n,positive,cents} from './finance.js';
+export function compareFuel(a,b,c,d){const gas=n(a)/positive(b),ethanol=n(c)/positive(d);return {gas,ethanol,best:gas===ethanol?'Empate':gas<ethanol?'Gasolina':'Etanol'}}
+export function budget(x){const km=positive(x.km),days=positive(x.days),hours=positive(x.hours);const total=cents(n(x.fixed)+n(x.variable)*km+n(x.obligations)+n(x.withdrawal)+n(x.reserve));return {total,daily:total/days,hourly:total/days/hours,perKm:total/km}}
+export function financing(x){const count=positive(x.count),paid=n(x.paid);if(!Number.isInteger(count)||!Number.isInteger(paid)||paid>count)throw Error('Quantidade de parcelas inválida');return {remaining:count-paid,projection:cents(n(x.installment))*(count-paid),paid:cents(n(x.installment))*paid+cents(n(x.down)),daily:cents(n(x.installment))/positive(x.days)}}
