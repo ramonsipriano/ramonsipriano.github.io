@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#5D4037">
+<meta name="description" content="Lista de compras e controle de preços.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+<title>PreçoCerto — Lista de Compras</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" type="module"></script>
+</head>
+<body>
+<div id="app" inert aria-hidden="true">
+<header><div><small>SUPERMERCADO</small><h1>PreçoCerto</h1><img class="mascot" src="icon-192.png" alt="Capivara mascote"></div><button id="theme" type="button">Tema</button><button id="install" class="secondary hidden">Instalar</button></header>
+<main>
+<section class="card demoNotice" aria-label="Demonstração"><div><b>Demonstração de portfólio</b><p>Experimente com dados fictícios. Os registros ficam neste navegador. Não informe dados pessoais.</p></div><button id="loadSample" type="button">Carregar exemplo</button></section>
+<section class="hero card">
+<div><small>CONTROLE DE COMPRA</small><h2>Lista, orçamento e conferência em um só lugar.</h2><p>Registre os preços no mercado e compare com o que foi cobrado no caixa.</p></div>
+<div class="budget"><label for="budget">Orçamento</label><input id="budget" type="number" min="0" max="1000000000" step=".01" placeholder="0,00"><button id="saveBudget">Salvar orçamento</button></div>
+</section>
+<section class="card workspace"><label>Lista ativa <select id="lists"></select></label><button id="newList">Nova lista</button><label>Supermercado <input id="store" maxlength="100" placeholder="Nome do mercado"></label><button id="saveStore">Salvar mercado</button></section><nav class="tabs"><button class="tab active" data-view="list">Lista</button><button class="tab" data-view="market">Modo Mercado</button><button class="tab" data-view="history">Histórico</button></nav>
+
+<section id="list" class="view active">
+<div class="heading"><div><small>PLANEJAR</small><h2>Lista de compras</h2></div><button id="clearList" class="ghost">Limpar</button></div>
+<form id="form" class="card form">
+<label>Produto<input id="name" required maxlength="100" placeholder="Ex.: Arroz 5 kg"></label>
+<label>Quantidade<input id="qty" type="number" min="0.001" max="100000" step="0.001" value="1" required></label>
+<label>Unidade<select id="unit"><option>un</option><option>kg</option><option>L</option></select></label><label>Preço esperado<input id="expected" type="number" min="0" max="1000000000" step=".01" placeholder="0,00"></label>
+<label>Código de barras<input id="barcode" inputmode="numeric" maxlength="32" placeholder="Opcional"></label>
+<button type="submit">Adicionar produto</button>
+</form>
+<div id="empty" class="empty card"><b>Lista vazia.</b><span>Adicione produtos para começar.</span></div>
+<div id="items"></div>
+</section>
+
+<section id="market" class="view">
+<div class="heading"><div><small>COMPRAR</small><h2>Modo Mercado</h2></div><button id="finish">Finalizar compra</button></div>
+<div class="summary"><div class="card"><span>Itens</span><b id="count">0</b></div><div class="card"><span>Carrinho</span><b id="total">R$ 0,00</b></div><div class="card"><span>Restante</span><b id="remaining">R$ 0,00</b></div></div>
+<div id="marketItems"></div>
+<div id="marketEmpty" class="empty card hidden"><b>Nenhum item.</b><span>Adicione produtos na Lista.</span></div>
+</section>
+
+<section id="history" class="view">
+<div class="heading"><div><small>ANALISAR</small><h2>Histórico</h2></div><button id="export" class="secondary">Exportar backup</button></div>
+<div class="actions"><button id="csv">Exportar CSV</button><label>Restaurar backup<input id="restore" type="file" accept=".json,application/json"></label></div><div id="metrics" class="card workspace"></div><div id="historyItems"></div>
+<div id="historyEmpty" class="empty card"><b>Nenhuma compra.</b><span>Compras finalizadas aparecerão aqui.</span></div>
+</section>
+</main>
+</div>
+
+<div id="consent" class="overlay" role="dialog" aria-modal="true" aria-labelledby="consentTitle">
+<div class="consent"><small>PRIVACIDADE</small><h2 id="consentTitle">Antes de começar</h2>
+<p>O PreçoCerto usa o armazenamento local deste navegador para guardar sua lista, orçamento e histórico. Nesta versão, esses dados não são enviados para um servidor.</p>
+<div class="links"><button data-legal="terms">Termos de Serviço</button><span>•</span><button data-legal="privacy">Política de Privacidade</button></div>
+<button id="accept">Aceitar termos e confirmar leitura</button></div>
+</div>
+
+<div id="modal" class="modalOverlay hidden" role="dialog" aria-modal="true" aria-labelledby="legalTitle">
+<div class="modal"><div class="modalHead"><h2 id="legalTitle"></h2><button id="close">×</button></div><div id="legal"></div></div>
+</div>
+<dialog id="checkoutDialog" aria-labelledby="checkoutTitle">
+<form id="checkoutForm"><h2 id="checkoutTitle">Conferir preços no caixa</h2><p>Informe o valor unitário cobrado para cada produto antes de registrar a compra.</p><div id="checkoutFields"></div><div class="actions"><button id="cancelCheckout" type="button" class="secondary">Voltar</button><button type="submit">Registrar compra</button></div></form>
+</dialog>
+<div id="toast" class="toast" aria-live="polite"></div>
+</body></html>
