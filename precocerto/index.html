@@ -5,11 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#5D4037">
 <meta name="description" content="Lista de compras e controle de preços.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
 <title>PreçoCerto — Lista de Compras</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css">
-<script src="app.js" type="module"></script>
+<link rel="stylesheet" href="style.css?v=2">
+<script src="zxing-browser.min.js" defer></script>
+<script src="tesseract.min.js" defer></script>
+<script src="app.js?v=2" type="module"></script>
 </head>
 <body>
 <div id="app" inert aria-hidden="true">
@@ -29,6 +31,8 @@
 <label>Quantidade<input id="qty" type="number" min="0.001" max="100000" step="0.001" value="1" required></label>
 <label>Unidade<select id="unit"><option>un</option><option>kg</option><option>L</option></select></label><label>Preço esperado<input id="expected" type="number" min="0" max="1000000000" step=".01" placeholder="0,00"></label>
 <label>Código de barras<input id="barcode" inputmode="numeric" maxlength="32" placeholder="Opcional"></label>
+<div class="scanActions"><button type="button" id="scanBarcode">📷 Escanear código</button><button type="button" id="scanExpected">🏷️ Ler preço da etiqueta</button></div>
+<p id="productHint" class="scanHint" role="status">O código identifica o produto. O preço vem da etiqueta e deve ser conferido.</p>
 <button type="submit">Adicionar produto</button>
 </form>
 <div id="empty" class="empty card"><b>Lista vazia.</b><span>Adicione produtos para começar.</span></div>
@@ -62,6 +66,16 @@
 </div>
 <dialog id="checkoutDialog" aria-labelledby="checkoutTitle">
 <form id="checkoutForm"><h2 id="checkoutTitle">Conferir preços no caixa</h2><p>Informe o valor unitário cobrado para cada produto antes de registrar a compra.</p><div id="checkoutFields"></div><div class="actions"><button id="cancelCheckout" type="button" class="secondary">Voltar</button><button type="submit">Registrar compra</button></div></form>
+</dialog>
+<dialog id="scanDialog" aria-labelledby="scanTitle">
+<h2 id="scanTitle"></h2><p id="scanHelp"></p>
+<p class="scanHint">A câmera e a fotografia são usadas somente neste aparelho. A imagem não é enviada nem guardada no aplicativo.</p>
+<div class="scanActions"><button id="scanCamera" type="button">Abrir câmera traseira</button><button id="scanManual" type="button" class="secondary">Digitar manualmente</button></div>
+<label for="scanFile">Usar foto (JPG/PNG)</label><input type="file" id="scanFile" accept="image/*" capture="environment">
+<video id="scanVideo" playsinline muted hidden></video><button id="scanCapture" type="button" hidden>Fotografar</button>
+<p id="scanStatus" role="status" aria-live="polite"></p><p id="scanRaw" hidden></p><div id="scanChoices" class="scanActions"></div>
+<label id="scanResultLabel" for="scanResult" hidden></label><input id="scanResult" hidden autocomplete="off">
+<div class="scanActions"><button id="scanConfirm" type="button" disabled>Confirmar leitura</button><button id="scanClose" type="button" class="secondary">Cancelar</button></div>
 </dialog>
 <div id="toast" class="toast" aria-live="polite"></div>
 </body></html>
