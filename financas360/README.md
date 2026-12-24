@@ -1,3 +1,8 @@
-# Finanças360 V1.1.1
-
-Demonstração pública de portfólio. Utilize somente dados fictícios. Controle de receitas, despesas, reserva virtual, planejamento e importação local de extratos. Não movimenta dinheiro nem sincroniza contas bancárias.
+# Finanças360 V1.1.1 — demonstração
+PWA local-first de controle financeiro pessoal, apenas com dados fictícios.
+- Receitas e despesas; reserva virtual de 20% ajustável; planejamento 50/30/20; dívidas e metas.
+- Importa OFX/CSV/PDF digital e CSV do Motorista360 com revisão e conciliação local.
+- Aceite separado de termos e privacidade, recusa e retirada; backup protegido; sem autenticação ou sincronização financeira.
+- Teste: em Receitas, registre um recebimento fictício de R$ 1.000,00; partindo de zero, saldo livre R$ 800,00 e reserva virtual R$ 200,00.
+- O aplicativo não movimenta dinheiro. Não use extratos reais nesta demo.
+- Dados permanecem no navegador sem criptografia do banco local. O PIN é bloqueio de interface. Backups podem ser criptografados. Código de demonstração e ativos locais; PDF.js licença Apache-2.0.
