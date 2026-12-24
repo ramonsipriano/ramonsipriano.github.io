@@ -8,10 +8,70 @@ import {protect,restoreBackup,MAX_BACKUP_BYTES} from './protected-backup.js?v=po
 const demoStorage=Object.freeze({getItem:k=>localStorage.getItem('m360.portfolio.'+k),setItem:(k,v)=>localStorage.setItem('m360.portfolio.'+k,v),removeItem:k=>localStorage.removeItem('m360.portfolio.'+k)});
 const $=id=>document.getElementById(id),main=$('main');let db,state,page='Início',detailId=null,busy=false;
 const prior=[],formBaselines=new WeakMap();
+const LEGAL_VERSION='2026-12-24-v1';
+const legalKey='legalConsent';
+let started=false;
+function legalConsent(){
+ try{
+  const value=JSON.parse(demoStorage.getItem(legalKey)||'null');
+  if(value?.version===LEGAL_VERSION&&value.terms===true&&value.privacy===true&&typeof value.acceptedAt==='string'&&Number.isFinite(Date.parse(value.acceptedAt)))return value;
+ }catch{}
+ return null;
+}
+function refreshAcceptButton(){
+ $('acceptLegal').disabled=!$('agreeTerms').checked||!$('readPrivacy').checked;
+}
+function rejectLegal(){
+ $('agreeTerms').checked=false;$('readPrivacy').checked=false;refreshAcceptButton();
+ $('consentStatus').textContent='O acesso permanece bloqueado. Se mudar de ideia, leia os documentos e marque as duas confirmações. Nenhum registro anterior foi apagado.';
+}
+function revokeLegal(){
+ if(!confirm('Retirar o aceite e bloquear o acesso? Os registros já salvos serão mantidos. Para apagá-los, use Backup antes de retirar o aceite.'))return;
+ demoStorage.removeItem(legalKey);location.reload();
+}
+function legalPage(){
+ main.append($('legalDocuments').cloneNode(true));
+ main.lastElementChild.removeAttribute('id');
+ const accepted=legalConsent();
+ el('p',accepted?'Aceite registrado neste navegador em '+new Date(accepted.acceptedAt).toLocaleString('pt-BR')+'.':'Aceite não localizado.');
+ el('p','Retirar o aceite bloqueia o acesso; não apaga os registros. Para exportar ou remover o histórico, acesse Backup antes.');
+ button('Retirar aceite',revokeLegal);
+}
+function showLegalGate(){
+ $('appShell').hidden=true;$('appShell').inert=true;$('appShell').setAttribute('aria-hidden','true');$('consentGate').hidden=false;
+ refreshAcceptButton();$('consentTitle').focus({preventScroll:true});
+}
+function bootLegal(){
+ $('agreeTerms').checked=false;$('readPrivacy').checked=false;refreshAcceptButton();
+ $('agreeTerms').addEventListener('change',refreshAcceptButton);$('readPrivacy').addEventListener('change',refreshAcceptButton);
+ $('declineLegal').addEventListener('click',rejectLegal);
+ $('acceptLegal').addEventListener('click',()=>{
+  if(!$('agreeTerms').checked||!$('readPrivacy').checked)return;
+  try{
+   demoStorage.setItem(legalKey,JSON.stringify({version:LEGAL_VERSION,terms:true,privacy:true,acceptedAt:new Date().toISOString()}));
+   if(!legalConsent())throw Error('Aceite indisponível');
+  }catch{
+   $('consentStatus').textContent='Não foi possível salvar o aceite neste navegador. Permita o armazenamento do site e tente novamente. Nenhum registro foi apagado.';return;
+  }
+  startAccepted();
+ });
+ window.addEventListener('storage',event=>{
+  if(event.key==='m360.portfolio.'+legalKey&&started&&!legalConsent())location.reload();
+ });
+ if(legalConsent())startAccepted();else showLegalGate();
+}
+function startAccepted(){
+ if(started||!legalConsent())return;started=true;
+ $('consentGate').hidden=true;$('appShell').hidden=false;$('appShell').inert=false;$('appShell').removeAttribute('aria-hidden');
+ init().then(()=>main.focus({preventScroll:true})).catch(e=>{
+  status('Falha ao iniciar: '+e.message,true);main.replaceChildren();el('h2','Não foi possível iniciar');el('p','Nenhum dado foi apagado. Use HTTP local ou HTTPS. Se houver incompatibilidade no banco, exporte uma cópia para recuperação.');if(state)button('Exportar dados brutos para recuperação',()=>download('motorista360-recuperacao.json',JSON.stringify(state,null,2),'application/json'));
+ });
+}
+
 const el=(tag,text,parent=main)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;parent.append(e);return e};
 const status=(t,error=false)=>{const e=$('status');e.textContent=t;e.classList.toggle('error',error)};
 const button=(text,fn,parent=main)=>{const b=el('button',text,parent);b.type='button';b.addEventListener('click',()=>run(fn));return b};
-async function run(fn){if(busy)return;busy=true;status('');try{await fn()}catch(e){console.error(e);status(e.message||'Não foi possível concluir a operação.',true)}finally{busy=false}}
+async function run(fn){if(!legalConsent()){location.reload();return;}if(busy)return;busy=true;status('');try{await fn()}catch(e){console.error(e);status(e.message||'Não foi possível concluir a operação.',true)}finally{busy=false}}
 // Navegação interna: a tela muda sem gravar, encerrar ou apagar registros.
 const formValues=f=>JSON.stringify([...new FormData(f).entries()]);
 function hasDraft(){
@@ -69,6 +129,7 @@ function initInstall(){
 $('back').onclick=()=>run(goBack);
 $('home').onclick=()=>run(()=>navigate('Início'));
 initInstall();
+$('footerPrivacy').onclick=()=>run(()=>navigate('Privacidade'));
 const now=()=>new Date().toISOString();
 async function change(fn, action=page){const next=structuredClone(state);fn(next);next.audit.push({id:id(),date:now(),action});next.revision++;validate(next);await save(db,next,state.revision);state=next;render();status('Dados salvos.');}
 const dataEvents=typeof BroadcastChannel==='function'?new BroadcastChannel('motorista360-portfolio-dados-v1'):null;
@@ -206,6 +267,6 @@ const result=(title,rows)=>{document.getElementById('planningResult')?.remove();
 form('Comparar gasolina e etanol',[field('a','Gasolina R$/L','number','6.20'),field('b','Gasolina km/L','number','10'),field('c','Etanol R$/L','number','4.10'),field('d','Etanol km/L','number','7')],x=>{const r=compareFuel(x.a,x.b,x.c,x.d);result('Comparação estimada',[['Gasolina/km',r.gas.toFixed(4)],['Etanol/km',r.ethanol.toFixed(4)],['Mais econômico',r.best]])},'Comparar');
 form('Faturamento necessário — não repita compromissos',[field('fixed','Fixos mensais R$','number','0'),field('variable','Variáveis R$/km','number','0'),field('km','KM mensais'),field('obligations','Obrigações adicionais R$','number','0'),field('withdrawal','Retirada pessoal R$','number','0'),field('reserve','Reserva adicional R$','number','0'),field('days','Dias trabalhados'),field('hours','Horas por dia')],x=>{const r=budget(x);result('Necessidade de caixa estimada',Object.entries(r).map(([k,v])=>[({total:'Mensal',daily:'Diária',hourly:'Por hora',perKm:'Por km'})[k],brl(v)]))},'Simular');
 form('Simular financiamento de parcelas iguais',[field('count','Total de parcelas'),field('paid','Parcelas pagas','number','0'),field('installment','Parcela R$'),field('down','Entrada R$','number','0'),field('days','Dias trabalhados por mês')],x=>{const r=financing(x);result('Projeção (não é saldo devedor contratual)',[['Restantes',r.remaining],['Desembolso projetado',brl(r.projection)],['Desembolso anterior estimado',brl(r.paid)],['Meta diária',brl(r.daily)]])},'Simular');break}
-case 'Privacidade':el('p','A demonstração tem armazenamento próprio neste navegador, sem login e sem envio de registros a servidores. A senha protege apenas o arquivo exportado, não o armazenamento local. Não registre dados reais, nem de passageiros.');break;
+case 'Privacidade':legalPage();break;
 }}
-async function init(){db=await openDB();state=await load(db);validate(state);for(const name of ['Início','Jornada','Calculadora','Financeiro','Veículos','Plataformas','Abastecimentos','Manutenções','Metas','Reservas','Relatórios','Custo por KM','Planejamento','Backup','Privacidade'])button(name,()=>navigate(name),$('nav'));initMenu();$('theme').onclick=()=>{document.body.classList.toggle('light');demoStorage.setItem('theme',document.body.classList.contains('light')?'light':'dark')};document.body.classList.toggle('light',demoStorage.getItem('theme')==='light');const connection=()=>$('connection').textContent=navigator.onLine?'Online':'Offline';window.addEventListener('online',connection);window.addEventListener('offline',connection);connection();render();if(!isSecureContext)$('offlineReady').textContent='Offline indisponível neste endereço HTTP';if('serviceWorker'in navigator){navigator.serviceWorker.register('./sw.js').then(reg=>{const update=()=>{if(reg.waiting&&!$('update')){const b=button('Atualizar aplicativo',()=>{reg.waiting?.postMessage('ACTIVATE')},document.querySelector('header'));b.id='update'}};update();reg.addEventListener('updatefound',()=>reg.installing?.addEventListener('statechange',update));navigator.serviceWorker.addEventListener('controllerchange',()=>{if($('update'))location.reload()});navigator.serviceWorker.ready.then(()=>$('offlineReady').textContent='Cache offline preparado')}).catch(e=>status('Offline indisponível: '+e.message,true))}}init().catch(e=>{status('Falha ao iniciar: '+e.message,true);main.replaceChildren();el('h2','Não foi possível iniciar');el('p','Nenhum dado foi apagado. Use HTTP local ou HTTPS. Se houver incompatibilidade no banco, exporte uma cópia para recuperação.');if(state)button('Exportar dados brutos para recuperação',()=>download('motorista360-recuperacao.json',JSON.stringify(state,null,2),'application/json'))});
+async function init(){db=await openDB();state=await load(db);validate(state);for(const name of ['Início','Jornada','Calculadora','Financeiro','Veículos','Plataformas','Abastecimentos','Manutenções','Metas','Reservas','Relatórios','Custo por KM','Planejamento','Backup','Privacidade'])button(name,()=>navigate(name),$('nav'));initMenu();$('theme').onclick=()=>{document.body.classList.toggle('light');demoStorage.setItem('theme',document.body.classList.contains('light')?'light':'dark')};document.body.classList.toggle('light',demoStorage.getItem('theme')==='light');const connection=()=>$('connection').textContent=navigator.onLine?'Online':'Offline';window.addEventListener('online',connection);window.addEventListener('offline',connection);connection();render();if(!isSecureContext)$('offlineReady').textContent='Offline indisponível neste endereço HTTP';if('serviceWorker'in navigator){navigator.serviceWorker.register('./sw.js').then(reg=>{const update=()=>{if(reg.waiting&&!$('update')){const b=button('Atualizar aplicativo',()=>{reg.waiting?.postMessage('ACTIVATE')},document.querySelector('header'));b.id='update'}};update();reg.addEventListener('updatefound',()=>reg.installing?.addEventListener('statechange',update));navigator.serviceWorker.addEventListener('controllerchange',()=>{if($('update'))location.reload()});navigator.serviceWorker.ready.then(()=>$('offlineReady').textContent='Cache offline preparado')}).catch(e=>status('Offline indisponível: '+e.message,true))}}bootLegal();

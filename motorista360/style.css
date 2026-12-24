@@ -39,3 +39,31 @@ main{scroll-margin-top:68px}
 @media(max-width:1100px){.install-help{margin-inline:16px}}
 @media(max-width:420px){.return-bar{padding:8px 10px;gap:6px}.return-bar button{padding:8px 12px}.return-bar span{flex-basis:100%;text-align:left}}
 @media print{.return-bar,.install-help{display:none!important}}
+
+/* Aceite obrigatório acessível, com leitura independente do aplicativo. */
+#appShell[hidden],#consentGate[hidden]{display:none!important}
+.legal-gate{min-height:100dvh;display:grid;place-items:center;padding:20px 12px;background:#020617;color:#f8fafc}
+.legal-card{width:min(100%,680px);background:#1e293b;border:1px solid #475569;border-radius:18px;padding:clamp(18px,4vw,30px);box-shadow:0 14px 38px #0005;overflow-wrap:anywhere}
+.legal-card h1{font-size:clamp(1.5rem,5vw,2.2rem);margin:10px 0}
+.legal-kicker{font-size:.84rem;color:#7dd3fc;font-weight:700}
+.legal-card p{color:#cbd5e1;line-height:1.55}
+.legal-notice{padding:12px;background:#0c4a6e;border-radius:9px;color:#fff!important}
+.legal-documents details{border:1px solid #64748b;border-radius:10px;margin:10px 0;padding:10px;background:var(--surface)}
+.legal-documents summary{cursor:pointer;font-weight:700;padding:7px;min-height:44px;color:var(--text)}
+.legal-documents summary:focus-visible{outline:3px solid #f59e0b}
+.legal-details{padding:0 8px 6px;line-height:1.55}
+.legal-details h2{font-size:1.05rem;margin:18px 0 6px}
+.legal-details p{margin:6px 0 12px}
+.legal-version{font-size:.86rem;color:var(--muted)}
+.legal-details a{color:#7dd3fc;text-underline-offset:2px}.light .legal-details a{color:#075985}
+.legal-choice{display:flex;align-items:flex-start;gap:12px;padding:12px 0;cursor:pointer}
+.legal-choice input{width:24px;height:24px;min-height:24px;flex:none;accent-color:#0891b2;margin:1px 0 0}
+.legal-choice span{line-height:1.5}
+.legal-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.legal-actions button{flex:1 1 180px;font-weight:700}
+.legal-actions button:disabled{cursor:not-allowed}
+#consentStatus:empty{display:none}
+#consentStatus{border-left:3px solid #7dd3fc;padding-left:10px}
+.legal-link{margin:9px 0 0;display:block;background:transparent;color:var(--text);border-color:#64748b}
+@media(max-width:440px){.legal-actions button{flex-basis:100%}.legal-gate{place-items:start center}}
+@media print{.legal-link{display:none}}
