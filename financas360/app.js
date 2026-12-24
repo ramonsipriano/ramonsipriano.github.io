@@ -1,4 +1,5 @@
 import * as C from './core.js?v=111';
+import {bindInstall} from './install.js?v=112';
 import {load,commit,replace} from './storage.js?v=111';
 import {encrypt,decrypt} from './backup.js?v=111';
 import {workbook} from './xlsx.js?v=111';
@@ -6,7 +7,7 @@ import {pinConfigured,setPin,verifyPin,removePin} from './pin.js?v=111';
 import * as I from './importer.js?v=111';
 import {allocationPlan,dailyLimit,riskCalendar} from './planner.js?v=111';
 const $=s=>document.querySelector(s), html=(v)=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])), brl=C.brl;
-let state=C.blank(),view='home',previous=[],busy=false,historyFilter='',reportMonth=C.today().slice(0,7),reportStart=C.today().slice(0,7)+'-01',reportEnd=C.today(),reportCategory='',reportAccount='',calendarMonth=reportMonth,calendarMode='month',calendarDay=C.today(),installedPrompt=null;
+let state=C.blank(),view='home',previous=[],busy=false,historyFilter='',reportMonth=C.today().slice(0,7),reportStart=C.today().slice(0,7)+'-01',reportEnd=C.today(),reportCategory='',reportAccount='',calendarMonth=reportMonth,calendarMode='month',calendarDay=C.today();
 let importAccount='carteira',importMode='bank',importDraft=null,importPage=0,importInfo='',riskDays=30,includeDebt=false,limitEnd=C.addDays(C.addMonths(C.today().slice(0,7)+'-01',1),-1);
 const nav=[['home','⌂','Início'],['income','↑','Receitas'],['expense','↓','Despesas'],['savings','◇','Poupança'],['planner','◉','Planejamento'],['import','⇆','Importar extratos'],['accounts','▤','Contas bancárias'],['cards','▣','Cartões'],['debts','◷','Dívidas'],['calendar','▦','Calendário'],['budget','▥','Orçamento'],['goals','◎','Metas'],['assets','◆','Patrimônio'],['reports','▧','Relatórios'],['simulator','∑','Simuladores'],['settings','⚙','Configurações']];
 const kinds={income:'Receita',expense:'Despesa',transfer:'Transferência interna',loan:'Empréstimo',reverse:'Estorno',save:'Reserva manual',withdraw:'Retirada de reserva',debtpay:'Pagamento de dívida',reconcile:'Conciliação'};const actionsPT={importBatch:'Importação revisada',consent:'Aceite',revokeConsent:'Retirada do aceite',account:'Cadastro de conta',bill:'Conta prevista',editBill:'Edição de conta',cancelBill:'Cancelamento',settle:'Liquidação de conta',settleCard:'Pagamento de fatura',direct:'Lançamento efetivo',transfer:'Transferência',reverse:'Estorno',save:'Reserva manual',withdraw:'Retirada',goal:'Meta criada',allocate:'Alocação de reserva',budget:'Orçamento',card:'Cartão',cardPurchase:'Compra parcelada',debt:'Dívida',debtPay:'Pagamento de dívida',asset:'Patrimônio',updateAsset:'Atualização de patrimônio',rate:'Mudança percentual',alerts:'Alertas',reconcile:'Conciliação'};const cashImpact=(e,account='')=>e.kind==='transfer'?(account===e.account?-e.amount:account===e.dest?e.amount:0):e.cash;
@@ -57,8 +58,7 @@ function setNetwork(){$('#network').textContent=navigator.onLine?'Online':'Offli
 addEventListener('online',setNetwork);addEventListener('offline',setNetwork);setNetwork();
 $('#theme').onclick=()=>{document.body.classList.toggle('light');try{localStorage.setItem('f360.theme',document.body.classList.contains('light')?'light':'dark')}catch{}};
 try{document.body.classList.toggle('light',localStorage.getItem('f360.theme')==='light')}catch{}
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();installedPrompt=e});
-$('#install').onclick=async()=>{if(installedPrompt){installedPrompt.prompt();await installedPrompt.userChoice;installedPrompt=null}else modal('Instalar Finanças360',note('Android/Chrome: abra o endereço HTTPS no Chrome, toque no menu de três pontos e escolha Instalar aplicativo ou Adicionar à tela inicial. No notebook, procure o ícone de instalação na barra de endereço. No iPhone, Safari → Compartilhar → Adicionar à Tela de Início. Na versão local, use localhost ou hospedagem HTTPS.'))};
+bindInstall($('#install'),window,navigator,()=>toast('Instalação não iniciada. Use o menu do navegador.'));
 $('#modalClose').onclick=()=>$('#modal').close();
 function modal(title,body){$('#modalTitle').textContent=title;$('#modalBody').innerHTML=body;if(!$('#modal').open)$('#modal').showModal()}
 const renderers={home,income:()=>bills('income'),expense:()=>bills('expense'),savings,accounts:accountView,cards,debts,calendar,budget,goals,assets,reports,simulator,settings,planner,import:importView};
