@@ -11,3 +11,24 @@ body.light{color-scheme:light;background:#f7f1eb;color:#3e2723}.light header,.li
 
 /* Comparador histórico — controles grandes, inclusive no celular */
 .compareForm{padding:16px;display:grid;gap:12px}.compareForm label{display:grid;gap:6px;margin:0;font-size:.9rem}.compareForm select,.compareForm input,.compareForm button{min-height:44px}.compareForm fieldset{min-width:0;margin:0;padding:12px;border:1px solid #a88878;border-radius:10px;display:grid;gap:12px}.compareForm legend{font-weight:800}.comparePair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.comparePair[hidden]{display:none!important}.compareNote{font-size:.86rem;color:#d7ccc8;margin:0}.compareOutput .card{padding:16px;margin-top:12px;overflow-wrap:anywhere}.compareOutput h3{margin-top:0}.compareTotal{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.compareTotal div{padding:10px;border:1px solid #a88878;border-radius:10px}.compareTotal b{display:block;font-size:1.2rem;margin-top:4px}.compareResult strong{font-size:1.25rem}.compareRows{display:grid;gap:10px}.compareRow{padding:10px;border-top:1px solid #a88878;font-size:.92rem}.compareRow .meta{display:block;margin-top:4px}.light .compareNote{color:#5d4037}.light .compareOutput .negative{color:#14532d}@media(max-width:460px){.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible}.tab{min-height:44px}.comparePair{grid-template-columns:1fr}}
+
+/* V4 — navegação clara e guia de primeira utilização. */
+.headerActions{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end}.headerActions button{min-height:44px;font-size:.88rem;padding:9px 12px}
+.tabs{position:relative;padding:6px;background:#2d211b;border:1px solid #76574a;border-radius:14px;margin:0 0 14px}.tabs .tab{flex:1;text-align:center;border:1px solid transparent;min-height:44px}.tabs .tab.active{border-color:#d4a373}.light .tabs{background:#fffaf5}.light .secondary{background:#fffaf5;color:#5d4037}
+#planningControls[hidden]{display:none!important}
+#guideDialog{width:min(92vw,520px);max-height:min(86vh,640px);overflow:auto;border:2px solid #d4a373;border-radius:20px;padding:18px;background:#2d211b;color:#f5f5f4;box-shadow:0 16px 55px #0006}
+#guideDialog::backdrop{background:#150c08b3}
+body.light #guideDialog{background:#fffaf5;color:#3e2723}
+#guideDialog h2{font-size:1.32rem;margin:13px 0 9px;line-height:1.25;scroll-margin-top:8px}
+#guideDialog h2:focus{outline:none}
+#guideDialog p{line-height:1.5;margin:8px 0}
+.guideTop,.guideActions{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#guideCounter{font-size:.88rem;font-weight:bold;color:#d4a373}.light #guideCounter{color:#6d4935}
+#guideProgress{display:block;width:100%;height:8px;border:0;accent-color:#d4a373;margin:10px 0}
+.guideWhere{padding:10px;border-left:3px solid #d4a373;background:#76574a38;border-radius:8px;font-size:.88rem}
+.guideActions{margin:14px 0 0}.guideActions button,#guideSkip{min-height:44px}.guideActions button{flex:1}
+#guideBack:disabled{opacity:.45;cursor:not-allowed}
+#guideDialog .guideFoot{font-size:.78rem;color:#d7ccc8;margin:11px 0 0}.light #guideDialog .guideFoot{color:#5d4037}
+.guideHighlight{outline:3px solid #d4a373;outline-offset:3px;scroll-margin-top:84px}
+@media(max-width:460px){.headerActions{justify-content:flex-start;width:100%}.headerActions button{flex:1}.tabs .tab{font-size:.88rem;white-space:normal;padding:8px}.tabs{gap:5px}#guideDialog{margin:auto auto max(12px,env(safe-area-inset-bottom));max-height:85vh;padding:15px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}

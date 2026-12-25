@@ -17,3 +17,16 @@ Em Chromium, imagens sintéticas de EAN-13 (7891234567895) e etiqueta (R$12,99) 
 
 ## Comparador histórico (v3)
 Na aba Comparar, escolha Mercados, Dias ou períodos ou Compras específicas. O gasto efetivamente registrado e a cesta equivalente são exibidos separadamente. A economia usa a menor quantidade disponível nos dois grupos e o preço médio ponderado pago no caixa. Produtos equivalentes exigem mesmo código ou nome normalizado (se ambos não tiverem código) e mesma unidade. Não há conversão de unidades, equivalência por marca/tamanho inferida ou sugestão de preço futuro. Nenhum dado é alterado ou enviado.
+
+## V4 — Guia rápido e navegação
+Na primeira abertura da V4 (inclusive para quem já usava o PreçoCerto), após aceitar os termos e carregar os registros com sucesso, um guia opcional explica cinco funções: a lista e o orçamento, os preços de mercado, o leitor de código/etiqueta, o fechamento no caixa e o histórico/comparador. Passe pelas etapas com **Próximo** ou **Voltar**, encerre com **Concluir**, ou selecione **Pular guia**. Toque em **Guia rápido**, no cabeçalho, para rever quando quiser. O guia mostra as seções sem alterar os registros, sem abrir a câmera e sem registrar compras. Uma preferência local registra que já foi visto; cada navegador mantém seu próprio aceite, guia e dados.
+As quatro abas numeradas aparecem antes dos controles de orçamento/lista/mercado. Em Histórico e Comparar, esses controles ficam recolhidos para deixar a leitura mais simples.
+
+## Executar o ZIP / publicar
+1. Extraia todo o ZIP, preservando arquivos e diretórios.
+2. Abra o terminal na pasta que contém `index.html`. Execute `python -m http.server 8080`, ou use Live Server no VS Code. Abra http://localhost:8080 em Chrome/Edge atuais. Não clique diretamente no HTML (os módulos e o PWA exigem servidor HTTP/HTTPS).
+3. Para instalação no celular, publique todos os arquivos da aplicação no mesmo endereço HTTPS. Ao atualizar a demo existente, mantenha **o mesmo endereço** e **não apague os dados do navegador**. O ZIP não contém registros pessoais; faça backup exportando na aba Histórico antes de mudar de endereço/aparelho.
+4. Os arquivos OCR/câmera estão incluídos; o primeiro cache precisa terminar antes de usar offline. O uso de câmera depende de permissão e disponibilidade do dispositivo.
+5. Os arquivos `tests/` no ZIP comprovam os testes de regressão e da máquina de estados do guia (Node.js 22+). Rode, na pasta extraída, `node --test tests/*.mjs` com fuso horário America/Sao_Paulo para o teste de datas.
+
+40 verificações automatizadas aprovadas nesta versão (24 de regressão de leitura/dados/cache, 9 de comparação, 7 do guia e integração estática). O Chromium local desta sessão não estava disponível; o teste de renderização e interação na página publicada e o teste físico no Android são etapas separadas.
