@@ -8,10 +8,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
 <title>PreçoCerto — Lista de Compras</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 <script src="zxing-browser.min.js" defer></script>
 <script src="tesseract.min.js" defer></script>
-<script src="app.js?v=4" type="module"></script>
+<script src="app.js?v=5" type="module"></script>
 </head>
 <body>
 <div id="app" inert aria-hidden="true">
@@ -87,7 +87,7 @@
 <p class="scanHint">A câmera e a fotografia são usadas somente neste aparelho. A imagem não é enviada nem guardada no aplicativo.</p>
 <div class="scanActions"><button id="scanCamera" type="button">Abrir câmera traseira</button><button id="scanManual" type="button" class="secondary">Digitar manualmente</button></div>
 <label for="scanFile">Usar foto (JPG/PNG)</label><input type="file" id="scanFile" accept="image/*" capture="environment">
-<video id="scanVideo" playsinline muted hidden></video><button id="scanCapture" type="button" hidden>Fotografar</button>
+<div id="scanFrame" hidden><video id="scanVideo" playsinline muted hidden></video><img id="scanPreview" alt="Foto selecionada" hidden><div class="scanBand" aria-hidden="true"></div></div><div class="scanActions"><button id="scanCapture" type="button" hidden>Fotografar</button><button id="scanRegion" type="button" hidden>Ler preço na faixa</button><button id="scanWhole" type="button" class="secondary" hidden>Ler foto inteira</button></div>
 <p id="scanStatus" role="status" aria-live="polite"></p><p id="scanRaw" hidden></p><div id="scanChoices" class="scanActions"></div>
 <label id="scanResultLabel" for="scanResult" hidden></label><input id="scanResult" hidden autocomplete="off">
 <div class="scanActions"><button id="scanConfirm" type="button" disabled>Confirmar leitura</button><button id="scanClose" type="button" class="secondary">Cancelar</button></div>

@@ -32,3 +32,10 @@ body.light #guideDialog{background:#fffaf5;color:#3e2723}
 .guideHighlight{outline:3px solid #d4a373;outline-offset:3px;scroll-margin-top:84px}
 @media(max-width:460px){.headerActions{justify-content:flex-start;width:100%}.headerActions button{flex:1}.tabs .tab{font-size:.88rem;white-space:normal;padding:8px}.tabs{gap:5px}#guideDialog{margin:auto auto max(12px,env(safe-area-inset-bottom));max-height:85vh;padding:15px}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+/* V5: fixed camera/preview aspect ratio matches OCR crop coordinates. */
+#scanFrame{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border-radius:10px;background:#000;margin:10px 0}
+#scanFrame #scanVideo,#scanFrame #scanPreview{display:block;width:100%;height:100%;max-height:none;object-fit:cover;margin:0;border-radius:0}
+.scanBand{display:none;position:absolute;left:4%;right:4%;top:25%;bottom:25%;border:2px solid #f5d27a;border-radius:7px;box-shadow:0 0 0 500px #0007;pointer-events:none}
+.price-frame .scanBand{display:block}
+#scanRaw{max-height:4.8rem;overflow:auto;font-size:.77rem;margin:5px 0;opacity:.8}

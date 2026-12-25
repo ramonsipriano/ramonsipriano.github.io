@@ -1,6 +1,6 @@
 import {accepted,accept,load as readState,save as writeState,record} from './storage.js';
 import {line} from './money.js';
-import {openScanner} from './scanner.js?v=2';
+import {openScanner} from './scanner.js?v=5';
 import {lookupProduct} from './scan-utils.js';
 import {marketKey,marketOptions,dayKey,periodPurchases,comparePurchases} from './comparison.js?v=3';
 import {createGuide} from './guide.js?v=4';

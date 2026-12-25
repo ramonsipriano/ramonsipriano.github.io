@@ -1,7 +1,7 @@
 export function priceCandidates(text) {
   // Accept only explicit centavos; no guessing decimal position or treating an EAN as a price.
   const out=[];
-  const re=/(?:^|[^\d.,])((?:\d{1,3}(?:\.\d{3})+|\d+)[,.]\s*\d{2})(?![\d.,])/g;
+  const re=/(?:^|[^\d.,])((?:\d{1,3}(?:\.\d{3})+|\d+)[ \t]*[,.][ \t]*\d[ \t]*\d)(?![\d.,])/g;
   for(const m of String(text).matchAll(re)){
     const s=m[1].replace(/\s/g,'');
     const n=Number(s.includes(',')?s.replace(/\./g,'').replace(',','.'):s);
