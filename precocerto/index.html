@@ -11,11 +11,11 @@
 <link rel="stylesheet" href="style.css?v=7">
 <script src="zxing-browser.min.js" defer></script>
 <script src="tesseract.min.js" defer></script>
-<script src="app.js?v=7" type="module"></script>
+<script src="app.js?v=7.1" type="module"></script>
 </head>
 <body>
 <div id="app" inert aria-hidden="true">
-<header><div class="brandBlock"><img class="mascot" src="icon-192.png" alt="Capivara mascote"><div><small>SUPERMERCADO</small><h1>PreçoCerto</h1></div></div><div class="headerActions"><button id="guideHelp" type="button" class="secondary" aria-haspopup="dialog">Guia rápido</button><span id="offlineState" role="status">Preparando modo offline…</span><button id="prepareOffline" type="button" class="secondary">Preparar offline</button><button id="theme" type="button">Tema</button><button id="install" type="button" class="secondary hidden">Instalar</button></div></header>
+<header><div class="brandBlock"><img class="mascot" src="icon-192.png" alt="Capivara mascote"><div><small>SUPERMERCADO</small><h1>PreçoCerto</h1><span class="meta">V7.1</span></div></div><div class="headerActions"><button id="guideHelp" type="button" class="secondary" aria-haspopup="dialog">Guia rápido</button><span id="offlineState" role="status">Preparando modo offline…</span><button id="prepareOffline" type="button" class="secondary">Preparar offline</button><button id="theme" type="button">Tema</button><button id="install" type="button" class="secondary hidden">Instalar</button></div></header>
 <main>
 <section class="card demoNotice" aria-label="Demonstração"><div><b>Demonstração de portfólio</b><p>Experimente com dados fictícios. Os registros ficam neste navegador. Não informe dados pessoais.</p></div><button id="loadSample" type="button">Carregar exemplo</button></section>
 <nav class="tabs" aria-label="Etapas da compra"><button type="button" class="tab active" data-view="list" aria-label="Lista" aria-current="page">1. Lista</button><button type="button" class="tab" data-view="market" aria-label="Modo Mercado">2. Modo Mercado</button><button type="button" class="tab" data-view="history" aria-label="Histórico">3. Histórico</button><button type="button" class="tab" data-view="compare" aria-label="Comparar">4. Comparar</button></nav>
@@ -30,7 +30,7 @@
 <label>Produto<input id="name" required maxlength="100" placeholder="Ex.: Arroz 1 kg"></label>
 <label>Quantidade<input id="qty" type="number" min="0.001" max="100000" step="0.001" value="1" required></label>
 <label>Unidade<select id="unit"><option value="un">Unidade / pacote</option><option value="kg">kg</option><option value="L">Litro</option></select></label>
-<button id="submitItem" type="submit">Adicionar produto</button><button id="cancelEdit" type="button" class="secondary" hidden>Cancelar edição</button>
+<p id="scanDraft" class="scanHint" hidden></p><button id="submitItem" type="submit">Adicionar produto</button><button id="cancelEdit" type="button" class="secondary" hidden>Cancelar edição</button>
 </form>
 <div id="empty" class="empty card"><b>Lista vazia.</b><span>Escolha um setor e adicione seu primeiro produto.</span></div>
 <div id="items"></div>

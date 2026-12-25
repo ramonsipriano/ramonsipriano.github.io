@@ -2,7 +2,7 @@
 Aplicativo PWA de listas, orçamento e comparação entre prateleira e caixa; somente dados fictícios. Não usa servidor de contas nem sincronização.
 
 ## Leitura de produtos e preços
-- Na Lista, use **Escanear código** para ler EAN/UPC (GTIN validado) em tempo real com a câmera traseira ou por uma imagem. Confirme antes de preencher. Produtos conhecidos são pesquisados nas listas e no histórico local; novos produtos exigem nome.
+- No Modo Mercado (V7+), use **Escanear código** para ler EAN/UPC (GTIN validado) em tempo real com a câmera traseira ou por uma imagem. Confirme antes de preencher. Produtos conhecidos são pesquisados nas listas e no histórico local; novos produtos exigem nome.
 - **Ler preço da etiqueta** fotografa o valor unitário e processa a imagem localmente. Se vários valores forem encontrados, escolha o correto e confirme. Preço em centavos não é inferido de números sem separador. A foto não é armazenada no aplicativo.
 - No Modo Mercado, os leitores atualizam prateleira/carrinho após confirmação; na finalização, o leitor preenche o valor do caixa antes de registrar a compra.
 - Se câmera, foco ou OCR falhar, use outra foto ou digitação. A leitura pode confundir caracteres, etiquetas promocionais ou preços por kg; confira sempre.
@@ -38,7 +38,7 @@ Abra o leitor de preço, aproxime a câmera e coloque todos os dígitos de um ú
 Os dois documentos permanecem acessíveis; o botão de continuar só é liberado quando ambas as caixas forem marcadas. O aceite antigo é renovado uma única vez, preservando histórico, listas e orçamento. Recusar mantém o acesso bloqueado sem apagar registros.
 
 ## V6 — Etiqueta completa e modo offline
-Na Lista, toque em **Ler etiqueta completa**. Enquadre a etiqueta inteira, ou selecione uma foto JPG/PNG (a leitura começa automaticamente). O leitor recorta destaques amarelos quando encontra uma região adequada e tenta corrigir pequenas inclinações. Distingue o preço da embalagem do preço de referência por kg/litro, interpreta peso/volume e valida EAN/UPC antes de sugerir o código. Para um pacote de 5 kg comprado por unidade, mantenha quantidade 1 e unidade un. Tenha atenção a etiquetas promocionais, diferentes embalagens, múltiplos preços e códigos inválidos. Confira e edite os campos sugeridos antes de adicionar o produto; não há gravação automática. **Testar etiqueta fictícia** executa o reconhecimento de uma imagem gerada no próprio aparelho (e não devolve valores pré-programados).
+No Modo Mercado (V7+), toque em **Ler etiqueta completa**. Enquadre a etiqueta inteira, ou selecione uma foto JPG/PNG (a leitura começa automaticamente). O leitor recorta destaques amarelos quando encontra uma região adequada e tenta corrigir pequenas inclinações. Distingue o preço da embalagem do preço de referência por kg/litro, interpreta peso/volume e valida EAN/UPC antes de sugerir o código. Para um pacote de 5 kg comprado por unidade, mantenha quantidade 1 e unidade un. Tenha atenção a etiquetas promocionais, diferentes embalagens, múltiplos preços e códigos inválidos. Confira e edite os campos sugeridos antes de adicionar o produto; não há gravação automática. **Testar etiqueta fictícia** executa o reconhecimento de uma imagem gerada no próprio aparelho (e não devolve valores pré-programados).
 Abra uma vez com internet estável e aguarde **Offline pronto**. O PWA guarda a página, modelo OCR e dependências no aparelho; após preparar, abrir e ler etiquetas não requer internet (sujeito à retenção do cache pelo navegador). O OCR permanece em memória por dois minutos entre leituras. O primeiro carregamento do motor ainda depende do hardware e pode demorar; a interface permite cancelar e digitar manualmente.
 
 ## V6.1 — Comparação por supermercado e tela mais livre
@@ -46,9 +46,11 @@ O resultado mostra os nomes reais dos mercados (ou datas e identificação de co
 
 V6.1.1: a página inicial passa a ser armazenada com identificador de versão no cache para evitar que uma página antiga permaneça após atualização.
 
-## V7 — Lista por setores e compras flexíveis (25/12/2026)
+## V7.1 — Lista por setores e compras flexíveis (25/12/2026)
 - Lista de casa sem obrigar preço: nome, quantidade (inclusive decimal), unidade/pacote, kg ou litro; setores padrão expansíveis e recolhíveis, criação de setores personalizados e ocultação de setores vazios. Exemplo fictício com oito produtos fornecidos para validar o fluxo.
 - Modo Mercado trabalha com a mesma lista. Marque somente os produtos no carrinho; preços e fotos são opcionais. Edite/inclua/exclua itens sem finalizar. A leitura offline de etiquetas completas, preços e códigos continua disponível.
 - Finalize com nome do mercado, data/hora e preços conhecidos; preços em branco são desconhecidos, não R$0. Total parcial é sinalizado. Somente itens marcados são registrados; pendências continuam na lista. O histórico registra a lista planejada na finalização e pode originar uma nova lista sem preços. Excluir a lista não apaga compras já registradas.
 - Comparação usa valores confirmados; itens sem valor não são apresentados como gratuitos. CSV deixa valores desconhecidos em branco. Dados, aceite, chave de armazenamento e identidade de instalação preservados. Backup é local; a restauração explícita substitui os dados. Fotos analisadas localmente e não salvas.
 - Testes: 41 testes Node e 24 verificações de regressão. O teste no aparelho físico segue a cargo do usuário.
+
+V7.1: nome exclusivo para o exemplo de oito produtos, confirmação adicional de etiqueta com nome diferente e aviso de preço provisório no formulário ao escanear.

@@ -28,7 +28,7 @@ function sectorGroups(target,view,markup){
  const items=state.items.filter(i=>i.sector===name);
  if(!initialized[view].has(name)){initialized[view].add(name);if(items.length)openSectors[view].add(name)}
  const count=view==='market'?items.filter(i=>i.checked).length+'/'+items.length:items.length;
- return `<details class="card sectorCard" data-sector="${esc(name)}" ${openSectors[view].has(name)?'open':''}><summary><span>${esc(name)}</span><span class="sectorCount">${count} ${view==='market'?'no carrinho':'produtos'}</span></summary>${items.map(markup).join('')||'<p>Nenhum produto neste setor.</p>'}${view==='list'?'<button type="button" class="secondary sectorAdd" data-add-sector="'+esc(name)+'">＋ Adicionar produto</button>':''}</details>`;
+ return `<details class="card sectorCard" data-sector="${esc(name)}" ${openSectors[view].has(name)?'open':''}><summary><span>${esc(name)}</span><span class="sectorCount">${count} ${view==='market'?'no carrinho':items.length===1?'produto':'produtos'}</span></summary>${items.map(markup).join('')||'<p>Nenhum produto neste setor.</p>'}${view==='list'?'<button type="button" class="secondary sectorAdd" data-add-sector="'+esc(name)+'">＋ Adicionar produto</button>':''}</details>`;
  }).join('');
  target.querySelectorAll('details.sectorCard').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)openSectors[view].add(d.dataset.sector);else openSectors[view].delete(d.dataset.sector)}));
 }
@@ -48,7 +48,7 @@ function renderMarket(){
 }
 function renderHistory(){
  const paid=state.history.reduce((a,p)=>a+Math.round(p.total*100),0),unknown=state.history.flatMap(h=>h.items).filter(i=>!hasPrice(paidPrice(i))).length;
- $('#metrics').textContent='Total registrado: '+money(paid/100)+' • '+state.history.length+' compras'+(unknown?' • '+unknown+' produtos sem preço (total parcial)':'');
+ $('#metrics').textContent='Total registrado: '+money(paid/100)+' • '+state.history.length+' compras'+(unknown?' • '+unknown+(unknown===1?' produto':' produtos')+' sem preço (total parcial)':'');
  $('#historyEmpty').classList.toggle('hidden',!!state.history.length);
  $('#historyItems').innerHTML=state.history.map((p,idx)=>{
  const known=p.items.filter(i=>hasPrice(i.shelf)&&hasPrice(paidPrice(i))),d=known.reduce((sum,i)=>sum+line(i.qty,paidPrice(i))-line(i.qty,i.shelf),0)/100,missing=p.items.filter(i=>!hasPrice(paidPrice(i))).length;
@@ -113,15 +113,15 @@ $("#compareMode").addEventListener("change",()=>{comparisonMode();if(!state.hist
 $("#compareForm").addEventListener("input",e=>{if(e.target.id!=="compareMode")$("#compareOutput").replaceChildren()});
 $("#compareForm").addEventListener("submit",e=>{e.preventDefault();if(!requireConsent())return;try{showComparison(comparisonData())}catch(err){compareNotice(err.message)}});
 $("#openCompare").onclick=()=>setView("compare");
-function clearForm(){editing=null;pendingScan=null;returnView='list';$('#form').reset();$('#qty').value=1;$('#submitItem').textContent='Adicionar produto';$('#cancelEdit').hidden=true;}
+function clearForm(){editing=null;pendingScan=null;returnView='list';$('#form').reset();$('#qty').value=1;$('#submitItem').textContent='Adicionar produto';$('#cancelEdit').hidden=true;$('#scanDraft').hidden=true;$('#scanDraft').textContent='';}
 function openForm(sector,view='list',item=null,scan=null){
  clearForm();returnView=view;editing=item?.id||null;pendingScan=scan;
  setView('list');$('#sector').value=sector||state.sectors[0];if(item){$('#name').value=item.name;$('#qty').value=item.qty;$('#unit').value=item.unit||'un';$('#submitItem').textContent='Salvar alteração';$('#cancelEdit').hidden=false}
- if(scan&&!item){$('#name').value=scan.name;$('#unit').value=scan.unit||'un';$('#submitItem').textContent='Adicionar produto e preço';$('#cancelEdit').hidden=false}
+ if(scan&&!item){$('#scanDraft').hidden=false;$('#scanDraft').textContent=hasPrice(scan.price)?'Etiqueta lida: '+money(scan.price)+' / '+scan.unit+'. Confira a embalagem antes de salvar.':'Código identificado. Confira o produto.';$('#name').value=scan.name;$('#unit').value=scan.unit||'un';$('#submitItem').textContent='Adicionar produto e preço';$('#cancelEdit').hidden=false}
  $('#form').scrollIntoView({block:'center'});$('#name').focus();
 }
 function applyPrice(i,v){i.market=v;i.shelf=v;}
-function applyLabel(i,v){if((i.unit||'un')!==v.unit){toast('A unidade da etiqueta é diferente da lista. Edite a unidade e a quantidade antes de aplicar.');return false;}applyPrice(i,v.price);if(v.barcode)i.barcode=v.barcode;return true;}
+function applyLabel(i,v){if(i.barcode&&v.barcode&&i.barcode!==v.barcode){toast('O código da etiqueta é diferente. Use o leitor de novas etiquetas para incluir outro produto.');return false;}if((i.unit||'un')!==v.unit){toast('A unidade da etiqueta é diferente da lista. Edite a unidade e a quantidade antes de aplicar.');return false;}if(i.name.trim().toLocaleLowerCase('pt-BR')!==v.name.trim().toLocaleLowerCase('pt-BR')&&!confirm('Etiqueta: '+v.name+' • '+money(v.price)+' por '+v.unit+'. Aplicar ao produto '+i.name+' ('+qtyText(i)+')? Confira o tamanho da embalagem.'))return false;applyPrice(i,v.price);if(v.barcode)i.barcode=v.barcode;return true;}
 $('#scanBarcode').onclick=()=>{if(!requireConsent())return;openScanner('barcode',code=>{
  const current=state.items.find(i=>i.barcode===code);if(current){openSectors.market.add(current.sector);renderMarket();toast('Produto localizado na lista: '+current.name);return;}
  const known=lookupProduct(state,code);openForm(known?.sector||sectorFor(known?.name||''),'market',null,{name:known?.name||'',unit:known?.unit||'un',barcode:code,price:null});toast('Confira o nome e a quantidade antes de adicionar.');
@@ -192,7 +192,7 @@ $('#checkoutForm').onsubmit=e=>{
  }catch(e){toast(e.message)}
 };
 $('#loadSample').onclick=()=>{
- if(!requireConsent())return;const name='Exemplo fictício';
+ if(!requireConsent())return;const name='Exemplo fictício V7';
  if([state.active,...state.lists.map(l=>l.name)].includes(name)){toast('A lista de exemplo já existe.');switchList(name);setView('list');return;}
  state.lists.push({name,budget:0,store:'',items:fictionalItems(localId)});switchList(name);setView('list');
 };
@@ -230,7 +230,7 @@ async function prepareOffline(){
    if(!("serviceWorker"in navigator)||!("caches"in window)||!isSecureContext)throw Error();
    await navigator.serviceWorker.register("sw.js");
    const active=await navigator.serviceWorker.ready;
-   const cache=await caches.open("precocerto-portfolio-v7-"+active.scope);
+   const cache=await caches.open("precocerto-portfolio-v7.1-"+active.scope);
    const requests=await cache.keys();
    const names=requests.map(r=>new URL(r.url).pathname.split("/").pop());
    const ready=["index.html","app.js","scanner.js","label-reader.js","shopping.js","worker.min.js","tesseract-core-lstm.wasm.js","eng.traineddata.gz","storage.js","zxing-browser.min.js"].every(n=>names.includes(n));
