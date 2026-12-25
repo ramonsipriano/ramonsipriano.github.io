@@ -8,10 +8,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
 <title>PreçoCerto — Lista de Compras</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <script src="zxing-browser.min.js" defer></script>
 <script src="tesseract.min.js" defer></script>
-<script src="app.js?v=2" type="module"></script>
+<script src="app.js?v=3" type="module"></script>
 </head>
 <body>
 <div id="app" inert aria-hidden="true">
@@ -22,7 +22,7 @@
 <div><small>CONTROLE DE COMPRA</small><h2>Lista, orçamento e conferência em um só lugar.</h2><p>Registre os preços no mercado e compare com o que foi cobrado no caixa.</p></div>
 <div class="budget"><label for="budget">Orçamento</label><input id="budget" type="number" min="0" max="1000000000" step=".01" placeholder="0,00"><button id="saveBudget">Salvar orçamento</button></div>
 </section>
-<section class="card workspace"><label>Lista ativa <select id="lists"></select></label><button id="newList">Nova lista</button><label>Supermercado <input id="store" maxlength="100" placeholder="Nome do mercado"></label><button id="saveStore">Salvar mercado</button></section><nav class="tabs"><button class="tab active" data-view="list">Lista</button><button class="tab" data-view="market">Modo Mercado</button><button class="tab" data-view="history">Histórico</button></nav>
+<section class="card workspace"><label>Lista ativa <select id="lists"></select></label><button id="newList">Nova lista</button><label>Supermercado <input id="store" maxlength="100" placeholder="Nome do mercado"></label><button id="saveStore">Salvar mercado</button></section><nav class="tabs"><button class="tab active" data-view="list">Lista</button><button class="tab" data-view="market">Modo Mercado</button><button class="tab" data-view="history">Histórico</button><button class="tab" data-view="compare">Comparar</button></nav>
 
 <section id="list" class="view active">
 <div class="heading"><div><small>PLANEJAR</small><h2>Lista de compras</h2></div><button id="clearList" class="ghost">Limpar</button></div>
@@ -48,8 +48,22 @@
 
 <section id="history" class="view">
 <div class="heading"><div><small>ANALISAR</small><h2>Histórico</h2></div><button id="export" class="secondary">Exportar backup</button></div>
-<div class="actions"><button id="csv">Exportar CSV</button><label>Restaurar backup<input id="restore" type="file" accept=".json,application/json"></label></div><div id="metrics" class="card workspace"></div><div id="historyItems"></div>
+<div class="actions"><button id="openCompare" type="button">Comparar compras</button><button id="csv">Exportar CSV</button><label>Restaurar backup<input id="restore" type="file" accept=".json,application/json"></label></div><div id="metrics" class="card workspace"></div><div id="historyItems"></div>
 <div id="historyEmpty" class="empty card"><b>Nenhuma compra.</b><span>Compras finalizadas aparecerão aqui.</span></div>
+</section>
+<section id="compare" class="view">
+<div class="heading"><div><small>ECONOMIZAR</small><h2>Comparador de preços</h2></div></div>
+<p>Escolha o que quer comparar a partir das compras finalizadas. A comparação usa o preço pago no caixa.</p>
+<form id="compareForm" class="card compareForm">
+<label for="compareMode">O que comparar?</label>
+<select id="compareMode"><option value="market">Mercados</option><option value="period">Dias ou períodos</option><option value="purchase">Compras específicas</option></select>
+<div id="compareMarketFields" class="comparePair"><label>Mercado A<select id="compareMarketA"></select></label><label>Mercado B<select id="compareMarketB"></select></label></div>
+<div id="comparePeriodFields" class="comparePair" hidden><fieldset><legend>Período A</legend><label>De<input id="compareStartA" type="date"></label><label>Até<input id="compareEndA" type="date"></label></fieldset><fieldset><legend>Período B</legend><label>De<input id="compareStartB" type="date"></label><label>Até<input id="compareEndB" type="date"></label></fieldset></div>
+<div id="comparePurchaseFields" class="comparePair" hidden><label>Compra A<select id="comparePurchaseA"></select></label><label>Compra B<select id="comparePurchaseB"></select></label></div>
+<p class="compareNote">Mercados: considera todo o histórico de cada mercado. Dias: selecione a mesma data nos campos De e Até para comparar um único dia.</p>
+<button type="submit">Calcular comparação</button>
+</form>
+<div id="compareOutput" class="compareOutput" aria-live="polite"></div>
 </section>
 </main>
 </div>

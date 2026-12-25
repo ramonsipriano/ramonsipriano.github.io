@@ -2,6 +2,7 @@ import {accepted,accept,load as readState,save as writeState,record} from './sto
 import {line} from './money.js';
 import {openScanner} from './scanner.js?v=2';
 import {lookupProduct} from './scan-utils.js';
+import {marketKey,marketOptions,dayKey,periodPurchases,comparePurchases} from './comparison.js?v=3';
 (()=>{"use strict";
 
 const state={budget:0,items:[],history:[],lists:[],active:"Principal",store:""};const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -14,10 +15,75 @@ function toast(m){let t=$("#toast");t.textContent=m;t.classList.add("show");clea
 function requireConsent(){if(!consent()){$("#consent").classList.remove("hidden");$("#app").setAttribute("aria-hidden","true");$("#app").inert=true;toast("Aceite os termos para salvar dados.");return false}return true}
 function save(){try{writeState(state);return true}catch(e){toast(e.message);try{Object.assign(state,{lists:[],active:"Principal",store:""},readState());render()}catch{}return false}}
 function load(){try{Object.assign(state,{lists:[],active:"Principal",store:""},readState());return true}catch(e){toast(e.message);return false}}
-function render(){renderWorkspace();renderList();renderMarket();renderHistory();$("#budget").value=state.budget||""}
+function render(){renderWorkspace();renderList();renderMarket();renderHistory();renderCompare();$("#budget").value=state.budget||""}
 function renderList(){let c=$("#items");$("#empty").classList.toggle("hidden",state.items.length>0);c.innerHTML=state.items.map(i=>`<article class="item"><div><b>${esc(i.name)}</b><div class="meta">${esc(i.qty)} × ${money(i.expected)}${i.barcode?" • EAN "+esc(i.barcode):""}</div></div><div class="actions"><button data-edit="${esc(i.id)}">Editar</button><button class="danger" data-del="${esc(i.id)}">Excluir</button></div></article>`).join("")}
 function renderMarket(){let total=state.items.reduce((s,i)=>s+line(i.qty,i.market),0)/100;$("#count").textContent=state.items.reduce((s,i)=>s+i.qty,0);$("#total").textContent=money(total);let r=state.budget-total;$("#remaining").textContent=money(r);$("#remaining").className=r<0?"positive":"negative";$("#marketEmpty").classList.toggle("hidden",!!state.items.length);$("#marketItems").innerHTML=state.items.map(i=>`<article class="item"><div class="marketRow"><div class="product"><b>${esc(i.name)}</b><div class="meta">${esc(i.qty)} ${esc(i.unit||"un")}</div></div><label>Prateleira<input data-id="${esc(i.id)}" data-field="shelf" type="number" min="0" step=".01" max="1000000000" value="${+i.shelf||0}"><button type="button" data-scan-price="shelf" data-product="${esc(i.id)}">🏷️ Ler etiqueta</button></label><label>Carrinho<input data-id="${esc(i.id)}" data-field="market" type="number" min="0" step=".01" max="1000000000" value="${+i.market||0}"><button type="button" data-scan-price="market" data-product="${esc(i.id)}">📷 Ler preço</button></label></div></article>`).join("")}
 function renderHistory(){const paid=state.history.reduce((a,p)=>a+Math.round(p.total*100),0);$("#metrics").textContent="Total histórico: "+money(paid/100)+" • "+state.history.length+" compras";let c=$("#historyItems");$("#historyEmpty").classList.toggle("hidden",!!state.history.length);c.innerHTML=state.history.map(p=>{let d=p.items.reduce((s,i)=>s+(line(i.qty,i.checkout??i.market)-line(i.qty,i.shelf))/100,0);return`<article class="history"><div class="historyTop"><b>${esc(p.store||"Mercado não informado")} — ${esc(new Date(p.date).toLocaleString("pt-BR"))}</b><b>${money(p.total)}</b></div><div class="${d>0?"positive":"negative"}">Divergência prateleira × caixa: <b>${money(d)}</b></div><details><summary>Itens e conferência</summary>${p.items.map(i=>`<p>${esc(i.name)} · ${esc(i.qty)} ${esc(i.unit||"un")} · Prateleira ${money(i.shelf)} · Caixa ${money(i.checkout??i.market)} · Diferença ${money((line(i.qty,i.checkout??i.market)-line(i.qty,i.shelf))/100)}</p>`).join("")}</details></article>`}).join("")}
+function fillCompareSelect(id,options,fallback){
+ const select=$(id),old=select.value;
+ select.replaceChildren();
+ if(!options.length){const op=document.createElement("option");op.textContent="Nenhuma opção";op.value="";select.append(op);return;}
+ for(const [value,label] of options){const op=document.createElement("option");op.value=value;op.textContent=label;select.append(op)}
+ select.value=options.some(([v])=>v===old)?old:options[Math.min(fallback,options.length-1)][0];
+}
+const purchaseOptions=()=>state.history.map((p,i)=>[p.date+'|'+i,(p.store||"Mercado não informado")+" — "+new Date(p.date).toLocaleString("pt-BR")+" — "+money(p.total)+" (#"+(i+1)+")"]);
+function comparisonMode(){
+ const mode=$("#compareMode").value;
+ for(const [id,kind] of [["#compareMarketFields","market"],["#comparePeriodFields","period"],["#comparePurchaseFields","purchase"]])$(id).hidden=mode!==kind;
+ $("#compareOutput").replaceChildren();
+}
+function renderCompare(){
+ const markets=marketOptions(state.history).map(o=>[o.key,o.label]),purchases=purchaseOptions();
+ fillCompareSelect("#compareMarketA",markets,0);fillCompareSelect("#compareMarketB",markets,1);
+ fillCompareSelect("#comparePurchaseA",purchases,0);fillCompareSelect("#comparePurchaseB",purchases,1);
+ const dates=[...new Set(state.history.map(p=>dayKey(p.date)).filter(Boolean))].sort();
+ if(dates.length){
+  const a=dates.at(-2)||dates[0],b=dates.at(-1);
+  for(const [id,v] of [["#compareStartA",a],["#compareEndA",a],["#compareStartB",b],["#compareEndB",b]])if(!$(id).value)$(id).value=v;
+ }
+ comparisonMode();
+ if(!state.history.length)compareNotice("Nenhuma compra finalizada. Registre compras no Modo Mercado para começar a comparar.");
+}
+function compareNotice(message){
+ const div=document.createElement("div");div.className="card";div.textContent=message;$("#compareOutput").replaceChildren(div);
+}
+function comparisonData(){
+ const mode=$("#compareMode").value;
+ if(mode==="market"){
+  const a=$("#compareMarketA"),b=$("#compareMarketB");if(!a.value||!b.value||a.value===b.value)throw Error("Finalize compras em pelo menos dois mercados e selecione mercados diferentes.");
+  return {labelA:a.selectedOptions[0].textContent,labelB:b.selectedOptions[0].textContent,itemsA:state.history.filter(p=>marketKey(p.store)===a.value),itemsB:state.history.filter(p=>marketKey(p.store)===b.value)};
+ }
+ if(mode==="period"){
+  const a=$("#compareStartA").value,ae=$("#compareEndA").value,b=$("#compareStartB").value,be=$("#compareEndB").value;
+  const itemsA=periodPurchases(state.history,a,ae),itemsB=periodPurchases(state.history,b,be);
+  if(a<=be&&b<=ae)throw Error("Selecione dois períodos que não se sobreponham.");
+  const label=(x,y)=>x===y?x.split("-").reverse().join("/"):x.split("-").reverse().join("/")+" a "+y.split("-").reverse().join("/");
+  return {labelA:label(a,ae),labelB:label(b,be),itemsA,itemsB};
+ }
+ const a=$("#comparePurchaseA"),b=$("#comparePurchaseB");
+ if(!a.value||!b.value||a.value===b.value)throw Error("Finalize pelo menos duas compras e escolha compras diferentes.");
+ const parse=v=>state.history[Number(v.split("|").at(-1))];
+ const pa=parse(a.value),pb=parse(b.value);if(!pa||!pb)throw Error("Compra indisponível.");
+ return {labelA:a.selectedOptions[0].textContent,labelB:b.selectedOptions[0].textContent,itemsA:[pa],itemsB:[pb]};
+}
+function showComparison({labelA,labelB,itemsA,itemsB}){
+ if(!itemsA.length||!itemsB.length){compareNotice("Um dos grupos não possui compras registradas. Escolha outro mercado, período ou compra.");return}
+ const r=comparePurchases(itemsA,itemsB),fmt=n=>money(n/100),pct=n=>n.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})+"%";
+ const totalDelta=r.bTotal-r.aTotal;
+ const relative=r.aTotal?Math.abs(totalDelta)/r.aTotal*100:null;
+ const trend=totalDelta===0?"Mesmo total gasto":totalDelta>0?"B gastou "+fmt(totalDelta)+" a mais":"B gastou "+fmt(-totalDelta)+" a menos";
+ const spending='<article class="card"><h3>Gasto registrado (cestas originais)</h3><div class="compareTotal"><div><small>A</small><p>'+esc(labelA)+'</p><b>'+fmt(r.aTotal)+'</b><span>'+r.aCount+' compra(s)</span></div><div><small>B</small><p>'+esc(labelB)+'</p><b>'+fmt(r.bTotal)+'</b><span>'+r.bCount+' compra(s)</span></div></div><p>'+trend+(relative!==null?' ('+pct(relative)+' em relação a A)':'')+'.</p><p class="compareNote">Os gastos podem ter quantidades e produtos diferentes. Esta diferença não significa que um grupo tenha preços menores.</p></article>';
+ if(!r.common.length){$("#compareOutput").innerHTML=spending+'<article class="card"><h3>Não há itens equivalentes</h3><p>Não foi possível determinar economia de preços. Registre os mesmos produtos, com mesmo código de barras (ou mesmo nome quando não houver código) e mesma unidade nos dois grupos.</p></article>';return}
+ const winner=r.winner==="a"?labelA:r.winner==="b"?labelB:null;
+ const decision=winner?'<strong class="negative">'+esc(winner)+'</strong> teve menor custo na cesta equivalente.':'<strong>Empate na cesta equivalente.</strong>';
+ const compare='<article class="card compareResult"><h3>Comparação justa — cesta equivalente</h3><p>'+decision+'</p><div class="compareTotal"><div><small>A</small><b>'+fmt(r.commonA)+'</b></div><div><small>B</small><b>'+fmt(r.commonB)+'</b></div></div><p>Economia: <strong>'+fmt(r.difference)+' ('+pct(r.savingPercent)+')</strong> em relação à cesta mais cara.</p><p class="compareNote">'+r.common.length+' produto(s) equivalente(s). Fora da cesta: '+r.excludedA+' tipo(s) só em A e '+r.excludedB+' só em B. Usa a menor quantidade registrada dos dois lados e o preço médio ponderado pago por unidade. Não inclui produtos sem equivalência nem quantidades excedentes.</p></article>';
+ const rows='<article class="card"><h3>Preços por produto</h3><div class="compareRows">'+r.common.map(i=>'<div class="compareRow"><b>'+esc(i.name)+'</b>'+(i.barcode?'<span class="meta">Código: '+esc(i.barcode)+'</span>':'')+'<span class="meta">Qtd. comparada: '+esc(i.qty.toLocaleString("pt-BR"))+' '+esc(i.unit)+'</span><span class="meta">A: média '+fmt(i.unitA)+'/'+esc(i.unit)+' · cesta '+fmt(i.centsA)+'</span><span class="meta">B: média '+fmt(i.unitB)+'/'+esc(i.unit)+' · cesta '+fmt(i.centsB)+'</span><span class="meta">'+(i.centsA===i.centsB?'Empate':(i.centsA<i.centsB?'A':'B')+' mais barato em '+fmt(Math.abs(i.centsA-i.centsB)))+'</span></div>').join("")+'</div></article>';
+ $("#compareOutput").innerHTML=compare+spending+rows;
+}
+$("#compareMode").addEventListener("change",()=>{comparisonMode();if(!state.history.length)compareNotice("Nenhuma compra finalizada. Registre compras no Modo Mercado para começar a comparar.")});
+$("#compareForm").addEventListener("input",e=>{if(e.target.id!=="compareMode")$("#compareOutput").replaceChildren()});
+$("#compareForm").addEventListener("submit",e=>{e.preventDefault();if(!requireConsent())return;try{showComparison(comparisonData())}catch(err){compareNotice(err.message)}});
+$("#openCompare").onclick=()=>setView("compare");
 $("#scanBarcode").onclick=()=>{if(!requireConsent())return;openScanner('barcode',code=>{
   $("#barcode").value=code;
   const known=lookupProduct(state,code);

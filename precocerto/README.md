@@ -14,3 +14,6 @@ ZXing Browser 0.1.5 / Library 0.21.3; Tesseract.js 6.0.1 / core 6.1.2; modelo en
 ## Testes
 24 verificações automatizadas de validação, reconhecimento de formatos de texto, catálogo histórico, aritmética, dados legados e lista de cache.
 Em Chromium, imagens sintéticas de EAN-13 (7891234567895) e etiqueta (R$12,99) foram realmente decodificadas, com confirmação manual. Etiqueta com dois preços (R$12,99 e R$10,49) exigiu escolha; histórico calculou diferença de -R$2,50 e preservou compra já existente. Não substitui testes em câmera física, iluminação real e Android/iOS.
+
+## Comparador histórico (v3)
+Na aba Comparar, escolha Mercados, Dias ou períodos ou Compras específicas. O gasto efetivamente registrado e a cesta equivalente são exibidos separadamente. A economia usa a menor quantidade disponível nos dois grupos e o preço médio ponderado pago no caixa. Produtos equivalentes exigem mesmo código ou nome normalizado (se ambos não tiverem código) e mesma unidade. Não há conversão de unidades, equivalência por marca/tamanho inferida ou sugestão de preço futuro. Nenhum dado é alterado ou enviado.
