@@ -9,8 +9,10 @@ function tile(label,price,detail,lowest=false){
 }
 export function comparisonMarkup(r,first,second){
  const labels=[String(first),String(second)];
- const spending='<details class="card comparisonDetails"><summary>Ver totais das compras registradas</summary><div class="pricePair">'+tile(first,r.aTotal,purchases(r.aCount))+tile(second,r.bTotal,purchases(r.bCount))+'</div><p class="compareNote">Esses totais podem incluir itens e quantidades diferentes. Não indicam, por si só, qual opção vende mais barato.</p></details>';
- if(!r.common.length)return '<article class="card noMatch"><h3>Não há produtos equivalentes</h3><p>Registre os mesmos produtos com o mesmo código de barras (ou nome quando não houver código) e a mesma unidade para descobrir onde economizar.</p></article>'+spending;
+ const unknown=(r.unknownA||0)+(r.unknownB||0);
+ const note=unknown?'<p class="compareNote">Há '+count(unknown)+' registros sem valor confirmado; eles não entram no cálculo. Os totais registrados são parciais.</p>':'';
+ const spending='<details class="card comparisonDetails"><summary>Ver totais das compras registradas</summary><div class="pricePair">'+tile(first,r.aTotal,purchases(r.aCount))+tile(second,r.bTotal,purchases(r.bCount))+'</div><p class="compareNote">Esses totais podem incluir itens e quantidades diferentes. Não indicam, por si só, qual opção vende mais barato.</p>'+note+'</details>';
+ if(!r.common.length)return '<article class="card noMatch"><h3>Não há produtos equivalentes</h3><p>Registre os mesmos produtos com preços confirmados, o mesmo código de barras (ou nome quando não houver código) e a mesma unidade para descobrir onde economizar.</p></article>'+spending;
  const winner=r.winner==='a'?first:r.winner==='b'?second:null;
  const summary='<article class="card compareResult comparisonHero"><small>RESULTADO DA CESTA EQUIVALENTE</small><h3>'+ (winner?'Mais econômico: '+esc(winner):'Empate entre as opções')+'</h3>'+
  '<div class="savingHero"><span>'+ (winner?'Economia estimada':'Diferença')+'</span><strong>'+currency(r.difference)+'</strong>'+(winner?'<span class="savingPercent">'+percent(r.savingPercent)+' a menos que a cesta mais cara</span>':'')+'</div>'+

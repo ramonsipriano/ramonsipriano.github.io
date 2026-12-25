@@ -94,3 +94,20 @@ button[data-del]{background:#d4a373;color:#3e2723;border-color:#cbd8ce}
 .comparisonDetails .pricePair{margin-top:8px}
 @media(max-width:460px){header{padding:12px 14px;gap:10px}.brandBlock .mascot{width:40px;height:40px}.headerActions{justify-content:flex-start;gap:6px}.headerActions button{flex:0 1 auto;min-height:42px}.headerActions #offlineState{flex-basis:100%;max-width:none}.compareOutput .card,.productCompare{padding:12px}.pricePair{gap:8px}.priceTile{padding:9px}.priceTile.bestPrice{padding:8px}.productCompareHead{gap:6px}}
 @media(max-width:310px){.pricePair{grid-template-columns:1fr}.priceAmount{font-size:1.15rem!important}}
+
+/* V7: lista por setores e compra flexível */
+.listHeader{align-items:end;justify-content:space-between}.homeActions{margin:0 0 14px}
+.heading p{font-size:.9rem;margin:5px 0 0;opacity:.9}.form{grid-template-columns:1fr 1.6fr .7fr .9fr}.form #cancelEdit{grid-column:1/-1}
+.sectorCard{padding:12px 14px;margin:12px 0}.sectorCard>summary{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;list-style:none;font-weight:800;cursor:pointer}.sectorCard>summary::-webkit-details-marker{display:none}.sectorCard>summary::after{content:'＋';margin-left:auto}.sectorCard[open]>summary::after{content:'−'}.sectorCard .sectorCount{font-weight:500;font-size:.78rem;opacity:.85}.sectorCard>p{font-size:.83rem}
+.sectorCard .item{margin:7px 0;box-shadow:none}.sectorCard .actions button{min-height:40px}.sectorAdd{margin-top:8px}
+.marketSettings{padding:14px;margin-bottom:14px}.marketSettings .workspace{margin:8px 0 0;padding:0;box-shadow:none}
+.marketProduct{display:flex;align-items:center;gap:12px;width:100%;min-width:0}.marketProduct input[type=checkbox]{width:24px;height:24px;min-width:24px;accent-color:#d4a373;margin:0}.marketProduct label{flex:1;min-width:0;display:flex;align-items:center;gap:9px;cursor:pointer;font-weight:700}.marketProduct label span{min-width:0;overflow-wrap:anywhere}
+.marketProduct .priceBadge{margin-left:auto;white-space:nowrap;font-weight:750;font-size:.85rem}.marketProduct .unpriced{font-weight:500;opacity:.8}
+.marketEdit{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.marketEdit .actions{flex:1}.marketEdit .priceEditor{flex:1;min-width:120px}.marketEdit label{display:block;font-size:.85rem}.marketEdit input{margin:4px 0 0}
+.marketItem.checked{border-color:#86efac}.light .marketItem.checked{border-color:#39835b}
+.summary span#missingPrices{margin-top:4px;font-size:.75rem}.historyTop{flex-wrap:wrap}.history .actions{margin-top:10px}.history p{overflow-wrap:anywhere}.history .meta{margin:5px 0}#checkoutStore{margin:6px 0 12px}#checkoutFields{display:grid;gap:10px}#checkoutFields label{font-size:.86rem}
+#checkoutFields label small{display:block;letter-spacing:0;font-weight:500;margin:3px 0}
+@media(max-width:760px){.form{grid-template-columns:1fr 1fr}.homeActions button{flex:1}.listHeader>.actions{flex-wrap:wrap}.marketProduct .priceBadge{white-space:normal;text-align:right}.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.summary .card:last-child{grid-column:1/-1}}
+@media(max-width:420px){.form{grid-template-columns:1fr 1fr}.form label:nth-child(1),.form label:nth-child(2){grid-column:1/-1}.sectorCard{padding:8px}.summary{gap:7px}.summary .card{padding:10px}.marketEdit .priceEditor{flex-basis:100%}.marketProduct{gap:6px}.marketProduct label{gap:6px}.marketProduct .priceBadge{font-size:.8rem}.marketItem .actions button{font-size:.8rem}.heading p{font-size:.84rem}.history .actions button{width:100%}}
+
+#cancelEdit[hidden]{display:none!important}

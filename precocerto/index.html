@@ -8,10 +8,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
 <title>PreçoCerto — Lista de Compras</title>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=6.1">
+<link rel="stylesheet" href="style.css?v=7">
 <script src="zxing-browser.min.js" defer></script>
 <script src="tesseract.min.js" defer></script>
-<script src="app.js?v=6.1.1" type="module"></script>
+<script src="app.js?v=7" type="module"></script>
 </head>
 <body>
 <div id="app" inert aria-hidden="true">
@@ -19,34 +19,31 @@
 <main>
 <section class="card demoNotice" aria-label="Demonstração"><div><b>Demonstração de portfólio</b><p>Experimente com dados fictícios. Os registros ficam neste navegador. Não informe dados pessoais.</p></div><button id="loadSample" type="button">Carregar exemplo</button></section>
 <nav class="tabs" aria-label="Etapas da compra"><button type="button" class="tab active" data-view="list" aria-label="Lista" aria-current="page">1. Lista</button><button type="button" class="tab" data-view="market" aria-label="Modo Mercado">2. Modo Mercado</button><button type="button" class="tab" data-view="history" aria-label="Histórico">3. Histórico</button><button type="button" class="tab" data-view="compare" aria-label="Comparar">4. Comparar</button></nav>
-<div id="planningControls"><section class="hero card">
-<div><small>CONTROLE DE COMPRA</small><h2>Lista, orçamento e conferência em um só lugar.</h2><p>Registre os preços no mercado e compare com o que foi cobrado no caixa.</p></div>
-<div class="budget"><label for="budget">Orçamento</label><input id="budget" type="number" min="0" max="1000000000" step=".01" placeholder="0,00"><button id="saveBudget">Salvar orçamento</button></div>
-</section>
-<section class="card workspace"><label>Lista ativa <select id="lists"></select></label><button id="newList">Nova lista</button><label>Supermercado <input id="store" maxlength="100" placeholder="Nome do mercado"></label><button id="saveStore">Salvar mercado</button></section></div>
-
+<div id="planningControls">
+<section class="card workspace listHeader"><label>Lista ativa <select id="lists"></select></label><div class="actions"><button id="newList">Nova lista</button><button id="deleteList" class="secondary">Excluir lista</button></div></section>
+</div>
 <section id="list" class="view active" aria-label="Lista de compras">
-<div class="heading"><div><small>PLANEJAR</small><h2>Lista de compras</h2></div><button id="clearList" class="ghost">Limpar</button></div>
+<div class="heading"><div><small>EM CASA</small><h2>Minha lista</h2><p>Adicione apenas o que precisa comprar. Os preços são opcionais no mercado.</p></div></div>
+<div class="actions homeActions"><button id="goMarket" type="button">Ir para o mercado</button><button id="clearList" class="secondary">Limpar itens</button><button id="addSector" type="button" class="secondary">＋ Criar setor</button><button id="toggleEmptySectors" type="button" class="secondary" aria-pressed="false">Ocultar setores vazios</button></div>
 <form id="form" class="card form">
-<label>Produto<input id="name" required maxlength="100" placeholder="Ex.: Arroz 5 kg"></label>
+<label>Setor<select id="sector"></select></label>
+<label>Produto<input id="name" required maxlength="100" placeholder="Ex.: Arroz 1 kg"></label>
 <label>Quantidade<input id="qty" type="number" min="0.001" max="100000" step="0.001" value="1" required></label>
-<label>Unidade<select id="unit"><option>un</option><option>kg</option><option>L</option></select></label><label>Preço esperado<input id="expected" type="number" min="0" max="1000000000" step=".01" placeholder="0,00"></label>
-<label>Código de barras<input id="barcode" inputmode="numeric" maxlength="32" placeholder="Opcional"></label>
-<div class="scanActions"><button type="button" id="scanBarcode">📷 Escanear código</button><button type="button" id="scanLabel">📷 Ler etiqueta completa</button><button type="button" id="scanExpected">🏷️ Ler preço da etiqueta</button></div>
-<p id="productHint" class="scanHint" role="status">O código identifica o produto. O preço vem da etiqueta e deve ser conferido.</p>
-<button type="submit">Adicionar produto</button>
+<label>Unidade<select id="unit"><option value="un">Unidade / pacote</option><option value="kg">kg</option><option value="L">Litro</option></select></label>
+<button id="submitItem" type="submit">Adicionar produto</button><button id="cancelEdit" type="button" class="secondary" hidden>Cancelar edição</button>
 </form>
-<div id="empty" class="empty card"><b>Lista vazia.</b><span>Adicione produtos para começar.</span></div>
+<div id="empty" class="empty card"><b>Lista vazia.</b><span>Escolha um setor e adicione seu primeiro produto.</span></div>
 <div id="items"></div>
 </section>
-
 <section id="market" class="view" aria-label="Modo Mercado">
-<div class="heading"><div><small>COMPRAR</small><h2>Modo Mercado</h2></div><button id="finish">Finalizar compra</button></div>
-<div class="summary"><div class="card"><span>Itens</span><b id="count">0</b></div><div class="card"><span>Carrinho</span><b id="total">R$ 0,00</b></div><div class="card"><span>Restante</span><b id="remaining">R$ 0,00</b></div></div>
+<div class="heading"><div><small>NO MERCADO</small><h2>Modo Mercado</h2><p>Marque o que foi para o carrinho. Informe preços apenas se quiser acompanhar os gastos.</p></div></div>
+<div class="card marketSettings"><div class="actions"><button id="finish">Finalizar compra</button><button id="addInMarket" type="button" class="secondary">＋ Adicionar produto</button><button id="scanLabel" type="button" class="secondary">📷 Ler etiqueta completa</button><button id="scanBarcode" type="button" class="secondary">📷 Escanear código</button></div>
+<details><summary>Orçamento e mercado (opcionais agora)</summary><div class="workspace"><label for="budget">Orçamento<input id="budget" type="number" min="0" max="1000000000" step=".01" placeholder="Sem orçamento"></label><button id="saveBudget">Salvar orçamento</button><label>Supermercado <input id="store" maxlength="100" placeholder="Nome do mercado"></label><button id="saveStore">Salvar mercado</button></div></details>
+<p id="productHint" class="scanHint" role="status"></p></div>
+<div class="summary"><div class="card"><span>Produtos no carrinho</span><b id="count">0/0</b></div><div class="card"><span>Total com preço</span><b id="total">R$ 0,00</b><span id="missingPrices"></span></div><div class="card"><span>Orçamento restante</span><b id="remaining">Sem orçamento</b></div></div>
 <div id="marketItems"></div>
-<div id="marketEmpty" class="empty card hidden"><b>Nenhum item.</b><span>Adicione produtos na Lista.</span></div>
+<div id="marketEmpty" class="empty card hidden"><b>Nenhum item.</b><span>Adicione produtos na lista ou aqui no mercado.</span></div>
 </section>
-
 <section id="history" class="view" aria-label="Histórico">
 <div class="heading"><div><small>ANALISAR</small><h2>Histórico</h2></div><button id="export" class="secondary">Exportar backup</button></div>
 <div class="actions"><button id="openCompare" type="button">Comparar compras</button><button id="csv">Exportar CSV</button><label>Restaurar backup<input id="restore" type="file" accept=".json,application/json"></label></div><div id="metrics" class="card workspace"></div><div id="historyItems"></div>
@@ -54,7 +51,7 @@
 </section>
 <section id="compare" class="view" aria-label="Comparar compras">
 <div class="heading"><div><small>ECONOMIZAR</small><h2>Comparador de preços</h2></div></div>
-<p>Escolha o que quer comparar a partir das compras finalizadas. A comparação usa o preço pago no caixa.</p>
+<p>Escolha o que quer comparar a partir das compras finalizadas. A comparação usa os preços confirmados na finalização. Itens sem preço ficam fora do cálculo.</p>
 <form id="compareForm" class="card compareForm">
 <label for="compareMode">O que comparar?</label>
 <select id="compareMode"><option value="market">Mercados</option><option value="period">Dias ou períodos</option><option value="purchase">Compras específicas</option></select>
@@ -83,7 +80,7 @@
 <div class="modal"><div class="modalHead"><h2 id="legalTitle"></h2><button id="close">×</button></div><div id="legal"></div></div>
 </div>
 <dialog id="checkoutDialog" aria-labelledby="checkoutTitle">
-<form id="checkoutForm"><h2 id="checkoutTitle">Conferir preços no caixa</h2><p>Informe o valor unitário cobrado para cada produto antes de registrar a compra.</p><div id="checkoutFields"></div><div class="actions"><button id="cancelCheckout" type="button" class="secondary">Voltar</button><button type="submit">Registrar compra</button></div></form>
+<form id="checkoutForm"><h2 id="checkoutTitle">Finalizar compra</h2><p>Confira apenas os produtos marcados no carrinho. Os preços são opcionais; deixe em branco os valores desconhecidos. Produtos não comprados continuarão na lista.</p><label for="checkoutStore">Nome do mercado<input id="checkoutStore" required maxlength="100" placeholder="Ex.: Mercado da esquina"></label><p id="checkoutSummary" role="status"></p><div id="checkoutFields"></div><div class="actions"><button id="cancelCheckout" type="button" class="secondary">Voltar</button><button type="submit">Registrar compra</button></div></form>
 </dialog>
 <dialog id="scanDialog" aria-labelledby="scanTitle">
 <h2 id="scanTitle"></h2><p id="scanHelp"></p>

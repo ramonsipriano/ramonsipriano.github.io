@@ -45,3 +45,10 @@ Abra uma vez com internet estável e aguarde **Offline pronto**. O PWA guarda a 
 O resultado mostra os nomes reais dos mercados (ou datas e identificação de compras), a economia na cesta equivalente e cartões individuais com preço pago por unidade e total para a mesma quantidade. O menor preço é sinalizado em verde e por texto, com economia em reais e percentual; empate fica neutro. Totais históricos de cestas diferentes ficam em seção expansível. O botão Excluir usa as mesmas cores do botão Editar. Cabeçalho não acompanha a rolagem e Tema fica disponível apenas na Lista inicial. Leitor de etiquetas V6, cache offline, histórico e consentimento permanecem.
 
 V6.1.1: a página inicial passa a ser armazenada com identificador de versão no cache para evitar que uma página antiga permaneça após atualização.
+
+## V7 — Lista por setores e compras flexíveis (25/12/2026)
+- Lista de casa sem obrigar preço: nome, quantidade (inclusive decimal), unidade/pacote, kg ou litro; setores padrão expansíveis e recolhíveis, criação de setores personalizados e ocultação de setores vazios. Exemplo fictício com oito produtos fornecidos para validar o fluxo.
+- Modo Mercado trabalha com a mesma lista. Marque somente os produtos no carrinho; preços e fotos são opcionais. Edite/inclua/exclua itens sem finalizar. A leitura offline de etiquetas completas, preços e códigos continua disponível.
+- Finalize com nome do mercado, data/hora e preços conhecidos; preços em branco são desconhecidos, não R$0. Total parcial é sinalizado. Somente itens marcados são registrados; pendências continuam na lista. O histórico registra a lista planejada na finalização e pode originar uma nova lista sem preços. Excluir a lista não apaga compras já registradas.
+- Comparação usa valores confirmados; itens sem valor não são apresentados como gratuitos. CSV deixa valores desconhecidos em branco. Dados, aceite, chave de armazenamento e identidade de instalação preservados. Backup é local; a restauração explícita substitui os dados. Fotos analisadas localmente e não salvas.
+- Testes: 41 testes Node e 24 verificações de regressão. O teste no aparelho físico segue a cargo do usuário.

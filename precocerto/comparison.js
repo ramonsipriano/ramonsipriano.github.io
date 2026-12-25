@@ -20,20 +20,22 @@ export function productKey(i){
 }
 function summarize(history){
  const products=new Map();
- let total=0;
+ let total=0,unknown=0;
  for(const h of history){
   total+=Math.round(h.total*100);
   for(const i of h.items){
+   const price=Object.hasOwn(i,'checkout')?i.checkout:i.market;
+   if(typeof price!=='number'||!Number.isFinite(price)){unknown++;continue;}
    const key=productKey(i),qty=Math.round(i.qty*1000);
    // Use recorded line totals in integer cents, including original rounding.
    if(qty<=0)continue;
-   const value=line(i.qty,i.checkout??i.market);
+   const value=line(i.qty,price);
    let p=products.get(key);
    if(!p){p={name:i.name,unit:i.unit||'un',barcode:String(i.barcode??'').trim(),qty:0,value:0};products.set(key,p)}
    p.qty+=qty;p.value+=value;
   }
  }
- return {total,count:history.length,products};
+ return {total,count:history.length,products,unknown};
 }
 function safeCents(v){if(!Number.isSafeInteger(v))throw Error('Valores acima do limite da comparação.');return v}
 export function comparePurchases(a,b){
@@ -51,6 +53,6 @@ export function comparePurchases(a,b){
  common.sort((p,q)=>p.name.localeCompare(q.name,'pt-BR'));
  const commonA=safeCents(common.reduce((v,i)=>v+i.centsA,0)),commonB=safeCents(common.reduce((v,i)=>v+i.centsB,0));
  const difference=Math.abs(commonA-commonB),higher=Math.max(commonA,commonB);
- return {aTotal:A.total,bTotal:B.total,aCount:A.count,bCount:B.count,common,commonA,commonB,excludedA:A.products.size-common.length,excludedB:B.products.size-common.length,
+ return {aTotal:A.total,bTotal:B.total,aCount:A.count,bCount:B.count,unknownA:A.unknown,unknownB:B.unknown,common,commonA,commonB,excludedA:A.products.size-common.length,excludedB:B.products.size-common.length,
   difference,savingPercent:higher?difference/higher*100:0,winner:common.length?(commonA===commonB?'tie':commonA<commonB?'a':'b'):null};
 }
