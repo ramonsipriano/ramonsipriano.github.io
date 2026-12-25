@@ -43,3 +43,5 @@ Abra uma vez com internet estável e aguarde **Offline pronto**. O PWA guarda a 
 
 ## V6.1 — Comparação por supermercado e tela mais livre
 O resultado mostra os nomes reais dos mercados (ou datas e identificação de compras), a economia na cesta equivalente e cartões individuais com preço pago por unidade e total para a mesma quantidade. O menor preço é sinalizado em verde e por texto, com economia em reais e percentual; empate fica neutro. Totais históricos de cestas diferentes ficam em seção expansível. O botão Excluir usa as mesmas cores do botão Editar. Cabeçalho não acompanha a rolagem e Tema fica disponível apenas na Lista inicial. Leitor de etiquetas V6, cache offline, histórico e consentimento permanecem.
+
+V6.1.1: a página inicial passa a ser armazenada com identificador de versão no cache para evitar que uma página antiga permaneça após atualização.
