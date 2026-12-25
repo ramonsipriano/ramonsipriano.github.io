@@ -39,3 +39,13 @@ body.light #guideDialog{background:#fffaf5;color:#3e2723}
 .scanBand{display:none;position:absolute;left:4%;right:4%;top:25%;bottom:25%;border:2px solid #f5d27a;border-radius:7px;box-shadow:0 0 0 500px #0007;pointer-events:none}
 .price-frame .scanBand{display:block}
 #scanRaw{max-height:4.8rem;overflow:auto;font-size:.77rem;margin:5px 0;opacity:.8}
+
+/* Aceites separados, sempre exigidos antes de liberar o aplicativo. */
+.consent{max-height:calc(100dvh - 24px);overflow:auto}
+.consent-check{display:flex;align-items:flex-start;gap:12px;margin:12px 0;cursor:pointer;line-height:1.45}
+.consent-check input{width:22px;height:22px;min-width:22px;margin:0;accent-color:#d4a373}
+.consent-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.consent-actions button{flex:1 1 180px;min-height:44px}
+#accept:disabled{opacity:.45;cursor:not-allowed}
+#consentMessage:empty{display:none}
+@media(min-width:721px){#consent{align-items:center}.consent{margin:auto}}

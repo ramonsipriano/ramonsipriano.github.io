@@ -33,3 +33,6 @@ As quatro abas numeradas aparecem antes dos controles de orçamento/lista/mercad
 
 ## V5 — Leitura de etiquetas mais rápida
 Abra o leitor de preço, aproxime a câmera e coloque todos os dígitos de um único preço dentro da faixa dourada. A leitura processa somente essa região; para uma foto já existente, escolha ler a faixa ou a foto inteira. O leitor local é preparado ao abrir o diálogo, reutilizado entre leituras e liberado após 90 segundos sem uso. A imagem é redimensionada e tem contraste ajustado. Uma segunda tentativa automática usa outra configuração de reconhecimento quando faltam centavos. Um preço sugerido preenche o campo, mas precisa de confirmação explícita; preços múltiplos precisam de seleção manual. Não adivinha centavos quando o separador não foi reconhecido. Nenhuma foto é enviada ou armazenada; o modelo OCR pode ficar no cache local. Se falhar, digite manualmente.
+
+## V5.2 — Aceite individual
+Os dois documentos permanecem acessíveis; o botão de continuar só é liberado quando ambas as caixas forem marcadas. O aceite antigo é renovado uma única vez, preservando histórico, listas e orçamento. Recusar mantém o acesso bloqueado sem apagar registros.

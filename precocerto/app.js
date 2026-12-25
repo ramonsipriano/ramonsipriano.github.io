@@ -1,7 +1,7 @@
-import {accepted,accept,load as readState,save as writeState,record} from './storage.js';
+import {accepted,accept,load as readState,save as writeState,record} from './storage.js?v=5.2';
 import {line} from './money.js';
 import {openScanner} from './scanner.js?v=5';
-import {lookupProduct} from './scan-utils.js';
+import {lookupProduct} from './scan-utils.js?v=5';
 import {marketKey,marketOptions,dayKey,periodPurchases,comparePurchases} from './comparison.js?v=3';
 import {createGuide} from './guide.js?v=4';
 (()=>{"use strict";
@@ -142,7 +142,11 @@ $$(".tab").forEach(b=>b.onclick=()=>setView(b.dataset.view));
 const legal={terms:"<h3>Termos de Serviço</h3><p>O PreçoCerto é uma ferramenta de apoio ao planejamento e conferência de compras. O usuário deve confirmar os valores no estabelecimento e no documento fiscal.</p><p>Esta versão armazena dados localmente e não garante recuperação caso o armazenamento do navegador seja apagado.</p>",privacy:"<h3>Política de Privacidade</h3><p>Lista, orçamento, histórico e consentimento ficam no armazenamento local do navegador. Nesta versão, esses dados não são enviados a um servidor próprio.</p><p>A câmera é opcional: códigos e etiquetas são analisados no próprio aparelho. As fotos e o texto reconhecido não são enviados nem armazenados pelo aplicativo. Evite inserir informações pessoais desnecessárias. Uma futura versão com nuvem deverá ampliar esta política conforme a LGPD.</p>"};
 $$("[data-legal]").forEach(b=>b.onclick=()=>{$("#legalTitle").textContent=b.dataset.legal==="terms"?"Termos de Serviço":"Política de Privacidade";$("#legal").innerHTML=legal[b.dataset.legal];$("#modal").classList.remove("hidden")});
 $("#close").onclick=()=>$("#modal").classList.add("hidden");$("#modal").onclick=e=>{if(e.target===$("#modal"))$("#modal").classList.add("hidden")};
-$("#accept").onclick=()=>{try{accept()}catch(e){toast("Não foi possível salvar o aceite");return;}$("#consent").classList.add("hidden");$("#app").setAttribute("aria-hidden","false");$("#app").inert=false;if(!load()){$("#app").inert=true;return;}render();record("schema",{version:1}).catch(()=>toast("IndexedDB indisponível"));toast("Consentimento registrado.");guide.maybeShow()};
+const syncConsent=()=>{$("#accept").disabled=!($("#agreeTerms").checked&&$("#readPrivacy").checked)};
+$("#agreeTerms").onchange=$("#readPrivacy").onchange=syncConsent;
+$("#declineConsent").onclick=()=>{$("#agreeTerms").checked=$("#readPrivacy").checked=false;syncConsent();$("#consentMessage").textContent="O acesso permanece bloqueado. Seus dados locais não foram apagados.";};
+syncConsent();
+$("#accept").onclick=()=>{if($("#accept").disabled)return;try{accept($("#agreeTerms").checked,$("#readPrivacy").checked)}catch(e){toast("Não foi possível salvar o aceite");return;}$("#consent").classList.add("hidden");$("#app").setAttribute("aria-hidden","false");$("#app").inert=false;if(!load()){$("#app").inert=true;return;}render();record("schema",{version:1}).catch(()=>toast("IndexedDB indisponível"));toast("Consentimento registrado.");guide.maybeShow()};
 let installPrompt;addEventListener("beforeinstallprompt",e=>{e.preventDefault();installPrompt=e;$("#install").classList.remove("hidden")});$("#install").onclick=async()=>{if(installPrompt){installPrompt.prompt();await installPrompt.userChoice;installPrompt=null;$("#install").classList.add("hidden")}};
 $("#theme").onclick=()=>{if(!consent())return;const light=document.body.classList.toggle("light");try{localStorage.setItem("precocerto.portfolio.theme",light?"light":"dark")}catch{toast("Tema não salvo")}};
 

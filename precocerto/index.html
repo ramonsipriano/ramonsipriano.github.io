@@ -8,10 +8,10 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
 <title>PreçoCerto — Lista de Compras</title>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=5.2">
 <script src="zxing-browser.min.js" defer></script>
 <script src="tesseract.min.js" defer></script>
-<script src="app.js?v=5" type="module"></script>
+<script src="app.js?v=5.2" type="module"></script>
 </head>
 <body>
 <div id="app" inert aria-hidden="true">
@@ -73,7 +73,10 @@
 <div class="consent"><small>PRIVACIDADE</small><h2 id="consentTitle">Antes de começar</h2>
 <p>O PreçoCerto usa o armazenamento local deste navegador para guardar sua lista, orçamento e histórico. Nesta versão, esses dados não são enviados para um servidor.</p>
 <div class="links"><button data-legal="terms">Termos de Serviço</button><span>•</span><button data-legal="privacy">Política de Privacidade</button></div>
-<button id="accept">Aceitar termos e confirmar leitura</button></div>
+<label class="consent-check"><input type="checkbox" id="agreeTerms"><span>Li e concordo com os Termos de Serviço.</span></label>
+<label class="consent-check"><input type="checkbox" id="readPrivacy"><span>Li e compreendi a Política de Privacidade.</span></label>
+<div class="consent-actions"><button id="accept" type="button" disabled>Aceitar e continuar</button><button id="declineConsent" type="button" class="secondary">Não concordo</button></div>
+<p id="consentMessage" role="status" aria-live="polite"></p></div>
 </div>
 
 <div id="modal" class="modalOverlay hidden" role="dialog" aria-modal="true" aria-labelledby="legalTitle">
