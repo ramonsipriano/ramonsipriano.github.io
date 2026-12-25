@@ -8,14 +8,14 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
 <title>PreçoCerto — Lista de Compras</title>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=6.1">
 <script src="zxing-browser.min.js" defer></script>
 <script src="tesseract.min.js" defer></script>
-<script src="app.js?v=6" type="module"></script>
+<script src="app.js?v=6.1" type="module"></script>
 </head>
 <body>
 <div id="app" inert aria-hidden="true">
-<header><div><small>SUPERMERCADO</small><h1>PreçoCerto</h1><img class="mascot" src="icon-192.png" alt="Capivara mascote"></div><div class="headerActions"><button id="guideHelp" type="button" class="secondary" aria-haspopup="dialog">Guia rápido</button><span id="offlineState" role="status">Preparando modo offline…</span><button id="prepareOffline" type="button" class="secondary">Preparar offline</button><button id="theme" type="button">Tema</button><button id="install" type="button" class="secondary hidden">Instalar</button></div></header>
+<header><div class="brandBlock"><img class="mascot" src="icon-192.png" alt="Capivara mascote"><div><small>SUPERMERCADO</small><h1>PreçoCerto</h1></div></div><div class="headerActions"><button id="guideHelp" type="button" class="secondary" aria-haspopup="dialog">Guia rápido</button><span id="offlineState" role="status">Preparando modo offline…</span><button id="prepareOffline" type="button" class="secondary">Preparar offline</button><button id="theme" type="button">Tema</button><button id="install" type="button" class="secondary hidden">Instalar</button></div></header>
 <main>
 <section class="card demoNotice" aria-label="Demonstração"><div><b>Demonstração de portfólio</b><p>Experimente com dados fictícios. Os registros ficam neste navegador. Não informe dados pessoais.</p></div><button id="loadSample" type="button">Carregar exemplo</button></section>
 <nav class="tabs" aria-label="Etapas da compra"><button type="button" class="tab active" data-view="list" aria-label="Lista" aria-current="page">1. Lista</button><button type="button" class="tab" data-view="market" aria-label="Modo Mercado">2. Modo Mercado</button><button type="button" class="tab" data-view="history" aria-label="Histórico">3. Histórico</button><button type="button" class="tab" data-view="compare" aria-label="Comparar">4. Comparar</button></nav>
@@ -58,9 +58,9 @@
 <form id="compareForm" class="card compareForm">
 <label for="compareMode">O que comparar?</label>
 <select id="compareMode"><option value="market">Mercados</option><option value="period">Dias ou períodos</option><option value="purchase">Compras específicas</option></select>
-<div id="compareMarketFields" class="comparePair"><label>Mercado A<select id="compareMarketA"></select></label><label>Mercado B<select id="compareMarketB"></select></label></div>
-<div id="comparePeriodFields" class="comparePair" hidden><fieldset><legend>Período A</legend><label>De<input id="compareStartA" type="date"></label><label>Até<input id="compareEndA" type="date"></label></fieldset><fieldset><legend>Período B</legend><label>De<input id="compareStartB" type="date"></label><label>Até<input id="compareEndB" type="date"></label></fieldset></div>
-<div id="comparePurchaseFields" class="comparePair" hidden><label>Compra A<select id="comparePurchaseA"></select></label><label>Compra B<select id="comparePurchaseB"></select></label></div>
+<div id="compareMarketFields" class="comparePair"><label>Primeiro mercado<select id="compareMarketA"></select></label><label>Comparar com<select id="compareMarketB"></select></label></div>
+<div id="comparePeriodFields" class="comparePair" hidden><fieldset><legend>Primeiro período</legend><label>De<input id="compareStartA" type="date"></label><label>Até<input id="compareEndA" type="date"></label></fieldset><fieldset><legend>Comparar com</legend><label>De<input id="compareStartB" type="date"></label><label>Até<input id="compareEndB" type="date"></label></fieldset></div>
+<div id="comparePurchaseFields" class="comparePair" hidden><label>Primeira compra<select id="comparePurchaseA"></select></label><label>Comparar com<select id="comparePurchaseB"></select></label></div>
 <p class="compareNote">Mercados: considera todo o histórico de cada mercado. Dias: selecione a mesma data nos campos De e Até para comparar um único dia.</p>
 <button type="submit">Calcular comparação</button>
 </form>

@@ -4,6 +4,7 @@ import {openScanner} from './scanner.js?v=6';
 import {lookupProduct} from './scan-utils.js?v=6';
 import {marketKey,marketOptions,dayKey,periodPurchases,comparePurchases} from './comparison.js?v=3';
 import {createGuide} from './guide.js?v=4';
+import {comparisonMarkup} from './comparison-view.js?v=6.1';
 (()=>{"use strict";
 
 const state={budget:0,items:[],history:[],lists:[],active:"Principal",store:""};const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -59,27 +60,20 @@ function comparisonData(){
   const itemsA=periodPurchases(state.history,a,ae),itemsB=periodPurchases(state.history,b,be);
   if(a<=be&&b<=ae)throw Error("Selecione dois períodos que não se sobreponham.");
   const label=(x,y)=>x===y?x.split("-").reverse().join("/"):x.split("-").reverse().join("/")+" a "+y.split("-").reverse().join("/");
-  return {labelA:label(a,ae),labelB:label(b,be),itemsA,itemsB};
+  const withMarket=(date,items)=>{const names=marketOptions(items).map(o=>o.label);return names.length===1?names[0]+" · "+date:names.length>1?date+" · "+names.length+" mercados":date;};
+  return {labelA:withMarket(label(a,ae),itemsA),labelB:withMarket(label(b,be),itemsB),itemsA,itemsB};
  }
  const a=$("#comparePurchaseA"),b=$("#comparePurchaseB");
  if(!a.value||!b.value||a.value===b.value)throw Error("Finalize pelo menos duas compras e escolha compras diferentes.");
  const parse=v=>state.history[Number(v.split("|").at(-1))];
  const pa=parse(a.value),pb=parse(b.value);if(!pa||!pb)throw Error("Compra indisponível.");
- return {labelA:a.selectedOptions[0].textContent,labelB:b.selectedOptions[0].textContent,itemsA:[pa],itemsB:[pb]};
+ const short=(p,v)=>(p.store||"Mercado não informado")+" · "+new Date(p.date).toLocaleDateString("pt-BR")+" · Compra #"+(Number(v.split("|").at(-1))+1);
+ return {labelA:short(pa,a.value),labelB:short(pb,b.value),itemsA:[pa],itemsB:[pb]};
 }
 function showComparison({labelA,labelB,itemsA,itemsB}){
- if(!itemsA.length||!itemsB.length){compareNotice("Um dos grupos não possui compras registradas. Escolha outro mercado, período ou compra.");return}
- const r=comparePurchases(itemsA,itemsB),fmt=n=>money(n/100),pct=n=>n.toLocaleString("pt-BR",{minimumFractionDigits:2,maximumFractionDigits:2})+"%";
- const totalDelta=r.bTotal-r.aTotal;
- const relative=r.aTotal?Math.abs(totalDelta)/r.aTotal*100:null;
- const trend=totalDelta===0?"Mesmo total gasto":totalDelta>0?"B gastou "+fmt(totalDelta)+" a mais":"B gastou "+fmt(-totalDelta)+" a menos";
- const spending='<article class="card"><h3>Gasto registrado (cestas originais)</h3><div class="compareTotal"><div><small>A</small><p>'+esc(labelA)+'</p><b>'+fmt(r.aTotal)+'</b><span>'+r.aCount+' compra(s)</span></div><div><small>B</small><p>'+esc(labelB)+'</p><b>'+fmt(r.bTotal)+'</b><span>'+r.bCount+' compra(s)</span></div></div><p>'+trend+(relative!==null?' ('+pct(relative)+' em relação a A)':'')+'.</p><p class="compareNote">Os gastos podem ter quantidades e produtos diferentes. Esta diferença não significa que um grupo tenha preços menores.</p></article>';
- if(!r.common.length){$("#compareOutput").innerHTML=spending+'<article class="card"><h3>Não há itens equivalentes</h3><p>Não foi possível determinar economia de preços. Registre os mesmos produtos, com mesmo código de barras (ou mesmo nome quando não houver código) e mesma unidade nos dois grupos.</p></article>';return}
- const winner=r.winner==="a"?labelA:r.winner==="b"?labelB:null;
- const decision=winner?'<strong class="negative">'+esc(winner)+'</strong> teve menor custo na cesta equivalente.':'<strong>Empate na cesta equivalente.</strong>';
- const compare='<article class="card compareResult"><h3>Comparação justa — cesta equivalente</h3><p>'+decision+'</p><div class="compareTotal"><div><small>A</small><b>'+fmt(r.commonA)+'</b></div><div><small>B</small><b>'+fmt(r.commonB)+'</b></div></div><p>Economia: <strong>'+fmt(r.difference)+' ('+pct(r.savingPercent)+')</strong> em relação à cesta mais cara.</p><p class="compareNote">'+r.common.length+' produto(s) equivalente(s). Fora da cesta: '+r.excludedA+' tipo(s) só em A e '+r.excludedB+' só em B. Usa a menor quantidade registrada dos dois lados e o preço médio ponderado pago por unidade. Não inclui produtos sem equivalência nem quantidades excedentes.</p></article>';
- const rows='<article class="card"><h3>Preços por produto</h3><div class="compareRows">'+r.common.map(i=>'<div class="compareRow"><b>'+esc(i.name)+'</b>'+(i.barcode?'<span class="meta">Código: '+esc(i.barcode)+'</span>':'')+'<span class="meta">Qtd. comparada: '+esc(i.qty.toLocaleString("pt-BR"))+' '+esc(i.unit)+'</span><span class="meta">A: média '+fmt(i.unitA)+'/'+esc(i.unit)+' · cesta '+fmt(i.centsA)+'</span><span class="meta">B: média '+fmt(i.unitB)+'/'+esc(i.unit)+' · cesta '+fmt(i.centsB)+'</span><span class="meta">'+(i.centsA===i.centsB?'Empate':(i.centsA<i.centsB?'A':'B')+' mais barato em '+fmt(Math.abs(i.centsA-i.centsB)))+'</span></div>').join("")+'</div></article>';
- $("#compareOutput").innerHTML=compare+spending+rows;
+ if(!itemsA.length||!itemsB.length){compareNotice("Uma das opções não tem compras registradas. Escolha outro mercado, período ou compra.");return}
+ const r=comparePurchases(itemsA,itemsB);
+ $("#compareOutput").innerHTML=comparisonMarkup(r,labelA,labelB);
 }
 $("#compareMode").addEventListener("change",()=>{comparisonMode();if(!state.history.length)compareNotice("Nenhuma compra finalizada. Registre compras no Modo Mercado para começar a comparar.")});
 $("#compareForm").addEventListener("input",e=>{if(e.target.id!=="compareMode")$("#compareOutput").replaceChildren()});
@@ -136,7 +130,7 @@ $("#loadSample").onclick=()=>{
  switchList(name);setView("market");
 };
 $("#export").onclick=()=>{if(!requireConsent())return;let b=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=`precocerto-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(u)};
-function setView(v){$$(".tab").forEach(x=>{const active=x.dataset.view===v;x.classList.toggle("active",active);if(active)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});$$(".view").forEach(x=>x.classList.toggle("active",x.id===v));$("#planningControls").hidden=!["list","market"].includes(v)}
+function setView(v){$$(".tab").forEach(x=>{const active=x.dataset.view===v;x.classList.toggle("active",active);if(active)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});$$(".view").forEach(x=>x.classList.toggle("active",x.id===v));$("#planningControls").hidden=!["list","market"].includes(v);$("#theme").hidden=v!=="list"}
 const guide=createGuide({hasConsent:consent,isReady:()=>!$("#app").inert&&$("#consent").classList.contains("hidden"),setView,getView:()=>$(".tab.active").dataset.view});
 
 $$(".tab").forEach(b=>b.onclick=()=>setView(b.dataset.view));
@@ -165,7 +159,7 @@ async function prepareOffline(){
    if(!("serviceWorker"in navigator)||!("caches"in window)||!isSecureContext)throw Error();
    await navigator.serviceWorker.register("sw.js");
    const active=await navigator.serviceWorker.ready;
-   const cache=await caches.open("precocerto-portfolio-v6-"+active.scope);
+   const cache=await caches.open("precocerto-portfolio-v6.1-"+active.scope);
    const requests=await cache.keys();
    const names=requests.map(r=>new URL(r.url).pathname.split("/").pop());
    const ready=["index.html","app.js","scanner.js","label-reader.js","worker.min.js","tesseract-core-lstm.wasm.js","eng.traineddata.gz","storage.js","zxing-browser.min.js"].every(n=>names.includes(n));
