@@ -28,3 +28,7 @@ Demonstração para uso exclusivamente com dados fictícios; não há conta, arm
 
 ## V5.1 — Layout responsivo
 Margens laterais fluidas no desktop, alinhamento entre cabeçalho, aviso e área útil, menu lateral com espaçamento uniforme, distância entre botões de ação, indicadores e campos de backup. Mantém o menu recolhível, os dados locais, o guia e as funções anteriores.
+
+## V6
+Jornada, sem veículos: atalho direto de cadastro e retorno à Jornada após salvar. Início: indicadores e atalhos configuráveis, persistidos no navegador. Registros de plataforma têm espaçamento entre nome e ação. Abastecimentos: nome de posto opcional; ranking semanal (segunda a domingo, fuso do aparelho) separado por combustível, menor **preço histórico registrado** por posto e empates. Dados anteriores sem posto permanecem e são excluídos do ranking.
+FIPE: consulta opcional por marca/modelo/ano via [FIPE API/Parallelum](https://fipe.api.br/docs/comece-aqui), serviço independente. A FIPE oficial não oferece API. Consulta de placa Alpha tem limite reduzido de 5/mês sem token conforme documentação consultada em 25/12/2026. No GitHub Pages somente simulação fictícia de retorno de placa; executando o ZIP em localhost, o usuário pode consultar a própria placa após autorização específica, sem armazenar a placa ou resposta bruta. Resultado é sugestão: escolha e confira versão/valor. Offline ou limite atingido: cadastro manual. Não requer chave nem assinatura. O provedor pode registrar consultas.

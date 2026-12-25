@@ -123,3 +123,19 @@ body.light .guide-top span:last-child{color:#075985}
  main>.grid{gap:10px}
  main>h2:first-child{margin-bottom:16px}
 }
+
+/* V6: personalização, cadastro assistido e ranking de abastecimento. */
+.home-controls{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:12px 0}
+.home-customize{margin:12px 0}.home-options{border:1px solid #64748b;border-radius:10px;padding:12px;margin:12px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+.home-options label{display:flex;align-items:center;gap:9px;padding:8px;border-radius:8px;background:var(--surface);line-height:1.4}
+.home-options input{width:22px;min-width:22px;height:22px;min-height:22px;margin:0}
+.home-options legend{font-weight:700}.record{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 18px}
+.record-text{flex:1 1 180px;min-width:0}.record button{margin:0;flex:none}
+.fipe-helper a{display:block;color:#7dd3fc;margin:12px 0;overflow-wrap:anywhere}body.light .fipe-helper a{color:#075985}
+.fipe-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr));gap:12px;margin:10px 0}.fipe-grid button{align-self:end}
+.fipe-results .panel{border:1px solid #64748b}.fipe-helper .backup-confirm{margin:12px 0}
+.weekly-stations{margin-top:18px}.station-card{border:1px solid #64748b;border-radius:12px;padding:12px;margin-top:16px}.station-card h4{margin:3px 0 12px}
+.station-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 8px;border-bottom:1px solid #64748b}
+.station-row:last-child{border-bottom:0}.station-row small{grid-column:1/-1;color:var(--muted)}.station-row.station-best{background:#164e3d;border:1px solid #6ee7b7;color:#d1fae5;border-radius:9px;margin-bottom:5px}.station-row.station-best small{color:#a7f3d0}
+body.light .station-row.station-best{background:#e3f5e8;color:#14532d;border-color:#4d9364}body.light .station-row.station-best small{color:#14532d}
+@media(max-width:420px){.record{align-items:flex-start}.record-text{flex-basis:100%}.record button{margin-top:2px}.home-controls button{flex:1 1 160px}}

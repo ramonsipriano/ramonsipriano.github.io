@@ -26,7 +26,7 @@ export function validate(s){
  for(const r of s.platforms)req(str(r.name),'Plataforma inválida');
  for(const r of s.goals)req(str(r.name)&&money(r.amount)&&num(r.days)&&r.days>0,'Meta inválida');
  for(const r of s.reserves)req(str(r.name)&&money(r.amount)&&money(r.target),'Reserva inválida');
- for(const r of s.fuel)req(['Gasolina','Etanol','Diesel','kWh'].includes(r.energy)&&num(r.quantity)&&r.quantity>0&&num(r.price)&&num(r.odometer)&&typeof r.full==='boolean'&&date(r.date),'Abastecimento inválido');
+ for(const r of s.fuel)req(['Gasolina','Etanol','Diesel','kWh'].includes(r.energy)&&num(r.quantity)&&r.quantity>0&&num(r.price)&&num(r.odometer)&&typeof r.full==='boolean'&&date(r.date)&&(r.station===undefined||(typeof r.station==='string'&&r.station.length<=100)),'Abastecimento inválido');
  for(const r of s.maintenance)req(str(r.name)&&num(r.odometer)&&num(r.interval)&&r.interval>0&&money(r.amount),'Manutenção inválida');
  for(const e of s.entries)req(journeys.has(e.journey)&&['revenue','received','expense','maintenance','fixed','principal','interest','personal','fuel','food','pass'].includes(e.kind)&&money(e.amount)&&str(e.description)&&date(e.date),'Lançamento inválido');
  const intervals=[];
