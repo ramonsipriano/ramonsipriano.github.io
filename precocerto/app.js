@@ -1,7 +1,7 @@
 import {accepted,accept,load as readState,save as writeState,record} from './storage.js?v=5.2';
 import {line} from './money.js';
-import {openScanner} from './scanner.js?v=5';
-import {lookupProduct} from './scan-utils.js?v=5';
+import {openScanner} from './scanner.js?v=6';
+import {lookupProduct} from './scan-utils.js?v=6';
 import {marketKey,marketOptions,dayKey,periodPurchases,comparePurchases} from './comparison.js?v=3';
 import {createGuide} from './guide.js?v=4';
 (()=>{"use strict";
@@ -91,6 +91,7 @@ $("#scanBarcode").onclick=()=>{if(!requireConsent())return;openScanner('barcode'
   if(known){if(!$("#name").value.trim())$("#name").value=known.name;if($("#name").value===known.name)$("#unit").value=known.unit||'un';$("#productHint").textContent='Produto conhecido: '+known.name+'. Último preço registrado: '+money(known.checkout??known.shelf)+'. Confira o preço atual na etiqueta.';}
   else $("#productHint").textContent='Código novo: informe o nome e fotografe a etiqueta para preencher o preço.';
 });};
+$("#scanLabel").onclick=()=>{if(requireConsent())openScanner('label',v=>{$("#name").value=v.name;$("#barcode").value=v.barcode;$("#unit").value=v.unit;$("#expected").value=v.price.toFixed(2);$("#productHint").textContent="Etiqueta preenchida. Confira quantidade e preço; toque em Adicionar produto para salvar."})};
 $("#scanExpected").onclick=()=>{if(requireConsent())openScanner('price',v=>{$("#expected").value=v.toFixed(2);$("#productHint").textContent='Preço lido e confirmado. Confira os dados e toque em Adicionar produto.';})};
 $("#marketItems").addEventListener('click',e=>{const b=e.target.closest('[data-scan-price]');if(!b||!requireConsent())return;const id=b.dataset.product,field=b.dataset.scanPrice;
   openScanner('price',v=>{const i=state.items.find(x=>x.id===id);if(!i||!requireConsent()||!['market','shelf'].includes(field))return;i[field]=v;if(save()){renderMarket();toast('Preço confirmado e salvo.')}})
@@ -158,5 +159,22 @@ $("#saveStore").onclick=()=>{if(!requireConsent())return;state.store=$("#store")
 $("#restore").onchange=async e=>{const f=e.target.files[0];if(!f||!requireConsent())return;try{if(f.size>5000000)throw Error("Arquivo muito grande");const candidate=JSON.parse(await f.text());if(!confirm("Substituir dados atuais pelo backup?"))return;writeState(candidate);Object.assign(state,{lists:[],active:"Principal",store:""},Object.fromEntries(Object.entries(candidate).filter(([k])=>["budget","items","history","lists","active","store"].includes(k))));render();toast("Backup restaurado")}catch(err){toast("Backup rejeitado: "+err.message)}finally{e.target.value=""}};
 $("#csv").onclick=()=>{if(!requireConsent())return;const quote=v=>'"'+String(v).replace(/^[\s]*[=+@-]/,"'$&").replaceAll('"','""')+'"';const rows=[["Data","Mercado","Produto","Quantidade","Unidade","Prateleira","Caixa","Total cobrado"],...state.history.flatMap(p=>p.items.map(i=>[p.date,p.store||"",i.name,i.qty,i.unit||"un",i.shelf,i.checkout??i.market,line(i.qty,i.checkout??i.market)/100]))];const u=URL.createObjectURL(new Blob(["\ufeff"+rows.map(r=>r.map(quote).join(";")).join("\r\n")],{type:"text/csv;charset=utf-8"}));const a=document.createElement("a");a.href=u;a.download="precocerto.csv";a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
 
-function init(){ $("#app").inert=true;if(consent()){try{document.body.classList.toggle("light",localStorage.getItem("precocerto.portfolio.theme")==="light")}catch{}$("#consent").classList.add("hidden");$("#app").setAttribute("aria-hidden","false");if(load()){$("#app").inert=false;render();record("schema",{version:1}).catch(()=>toast("IndexedDB indisponível"));guide.maybeShow()}}else $("#consent").classList.remove("hidden");if("serviceWorker"in navigator&&location.protocol!=="file:")navigator.serviceWorker.register("sw.js").catch(()=>toast("Cache offline indisponível"))}init();
+async function prepareOffline(){
+ const out=$("#offlineState");const refresh=async()=>{
+  try{
+   if(!("serviceWorker"in navigator)||!("caches"in window)||!isSecureContext)throw Error();
+   await navigator.serviceWorker.register("sw.js");
+   const active=await navigator.serviceWorker.ready;
+   const cache=await caches.open("precocerto-portfolio-v6-"+active.scope);
+   const requests=await cache.keys();
+   const names=requests.map(r=>new URL(r.url).pathname.split("/").pop());
+   const ready=["index.html","app.js","scanner.js","label-reader.js","worker.min.js","tesseract-core-lstm.wasm.js","eng.traineddata.gz","storage.js","zxing-browser.min.js"].every(n=>names.includes(n));
+   out.textContent=ready?"Offline pronto • "+(navigator.onLine?"online":"sem internet"):"Preparando arquivos offline…";
+   $("#prepareOffline").hidden=ready;
+  }catch{out.textContent="Offline ainda não preparado";$("#prepareOffline").hidden=false;}
+ };
+ $("#prepareOffline").onclick=async()=>{out.textContent="Preparando offline. Aguarde com internet…";await refresh()};
+ addEventListener("online",refresh);addEventListener("offline",refresh);navigator.serviceWorker?.addEventListener("controllerchange",refresh);refresh();
+}
+function init(){ $("#app").inert=true;if(consent()){try{document.body.classList.toggle("light",localStorage.getItem("precocerto.portfolio.theme")==="light")}catch{}$("#consent").classList.add("hidden");$("#app").setAttribute("aria-hidden","false");if(load()){$("#app").inert=false;render();record("schema",{version:1}).catch(()=>toast("IndexedDB indisponível"));guide.maybeShow()}}else $("#consent").classList.remove("hidden");prepareOffline()}init();
 })();

@@ -8,14 +8,14 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
 <title>PreçoCerto — Lista de Compras</title>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=5.2">
+<link rel="stylesheet" href="style.css?v=6">
 <script src="zxing-browser.min.js" defer></script>
 <script src="tesseract.min.js" defer></script>
-<script src="app.js?v=5.2" type="module"></script>
+<script src="app.js?v=6" type="module"></script>
 </head>
 <body>
 <div id="app" inert aria-hidden="true">
-<header><div><small>SUPERMERCADO</small><h1>PreçoCerto</h1><img class="mascot" src="icon-192.png" alt="Capivara mascote"></div><div class="headerActions"><button id="guideHelp" type="button" class="secondary" aria-haspopup="dialog">Guia rápido</button><button id="theme" type="button">Tema</button><button id="install" type="button" class="secondary hidden">Instalar</button></div></header>
+<header><div><small>SUPERMERCADO</small><h1>PreçoCerto</h1><img class="mascot" src="icon-192.png" alt="Capivara mascote"></div><div class="headerActions"><button id="guideHelp" type="button" class="secondary" aria-haspopup="dialog">Guia rápido</button><span id="offlineState" role="status">Preparando modo offline…</span><button id="prepareOffline" type="button" class="secondary">Preparar offline</button><button id="theme" type="button">Tema</button><button id="install" type="button" class="secondary hidden">Instalar</button></div></header>
 <main>
 <section class="card demoNotice" aria-label="Demonstração"><div><b>Demonstração de portfólio</b><p>Experimente com dados fictícios. Os registros ficam neste navegador. Não informe dados pessoais.</p></div><button id="loadSample" type="button">Carregar exemplo</button></section>
 <nav class="tabs" aria-label="Etapas da compra"><button type="button" class="tab active" data-view="list" aria-label="Lista" aria-current="page">1. Lista</button><button type="button" class="tab" data-view="market" aria-label="Modo Mercado">2. Modo Mercado</button><button type="button" class="tab" data-view="history" aria-label="Histórico">3. Histórico</button><button type="button" class="tab" data-view="compare" aria-label="Comparar">4. Comparar</button></nav>
@@ -32,7 +32,7 @@
 <label>Quantidade<input id="qty" type="number" min="0.001" max="100000" step="0.001" value="1" required></label>
 <label>Unidade<select id="unit"><option>un</option><option>kg</option><option>L</option></select></label><label>Preço esperado<input id="expected" type="number" min="0" max="1000000000" step=".01" placeholder="0,00"></label>
 <label>Código de barras<input id="barcode" inputmode="numeric" maxlength="32" placeholder="Opcional"></label>
-<div class="scanActions"><button type="button" id="scanBarcode">📷 Escanear código</button><button type="button" id="scanExpected">🏷️ Ler preço da etiqueta</button></div>
+<div class="scanActions"><button type="button" id="scanBarcode">📷 Escanear código</button><button type="button" id="scanLabel">📷 Ler etiqueta completa</button><button type="button" id="scanExpected">🏷️ Ler preço da etiqueta</button></div>
 <p id="productHint" class="scanHint" role="status">O código identifica o produto. O preço vem da etiqueta e deve ser conferido.</p>
 <button type="submit">Adicionar produto</button>
 </form>
@@ -88,11 +88,11 @@
 <dialog id="scanDialog" aria-labelledby="scanTitle">
 <h2 id="scanTitle"></h2><p id="scanHelp"></p>
 <p class="scanHint">A câmera e a fotografia são usadas somente neste aparelho. A imagem não é enviada nem guardada no aplicativo.</p>
-<div class="scanActions"><button id="scanCamera" type="button">Abrir câmera traseira</button><button id="scanManual" type="button" class="secondary">Digitar manualmente</button></div>
+<div class="scanActions"><button id="scanCamera" type="button">Abrir câmera traseira</button><button id="scanTest" type="button" class="secondary">Testar etiqueta fictícia</button><button id="scanManual" type="button" class="secondary">Digitar manualmente</button></div>
 <label for="scanFile">Usar foto (JPG/PNG)</label><input type="file" id="scanFile" accept="image/*" capture="environment">
 <div id="scanFrame" hidden><video id="scanVideo" playsinline muted hidden></video><img id="scanPreview" alt="Foto selecionada" hidden><div class="scanBand" aria-hidden="true"></div></div><div class="scanActions"><button id="scanCapture" type="button" hidden>Fotografar</button><button id="scanRegion" type="button" hidden>Ler preço na faixa</button><button id="scanWhole" type="button" class="secondary" hidden>Ler foto inteira</button></div>
 <p id="scanStatus" role="status" aria-live="polite"></p><p id="scanRaw" hidden></p><div id="scanChoices" class="scanActions"></div>
-<label id="scanResultLabel" for="scanResult" hidden></label><input id="scanResult" hidden autocomplete="off">
+<div id="labelFields" hidden><label for="labelName">Nome do produto</label><input id="labelName" maxlength="100" autocomplete="off"><label for="labelCode">Código de barras (opcional)</label><input id="labelCode" inputmode="numeric" maxlength="14" autocomplete="off"><label for="labelUnit">Unidade de compra</label><select id="labelUnit"><option value="un">Pacote / unidade</option><option value="kg">Quilograma (a granel)</option><option value="L">Litro (a granel)</option></select><p id="labelInfo" class="scanHint"></p></div><label id="scanResultLabel" for="scanResult" hidden></label><input id="scanResult" hidden autocomplete="off">
 <div class="scanActions"><button id="scanConfirm" type="button" disabled>Confirmar leitura</button><button id="scanClose" type="button" class="secondary">Cancelar</button></div>
 </dialog>
 <dialog id="guideDialog" aria-labelledby="guideTitle" aria-describedby="guideText guideWhere">

@@ -49,3 +49,9 @@ body.light #guideDialog{background:#fffaf5;color:#3e2723}
 #accept:disabled{opacity:.45;cursor:not-allowed}
 #consentMessage:empty{display:none}
 @media(min-width:721px){#consent{align-items:center}.consent{margin:auto}}
+
+.label-frame .scanBand{top:6%;bottom:6%;left:4%;right:4%}
+#offlineState{font-size:.78rem;font-weight:700;max-width:180px;line-height:1.2}
+#labelFields{padding:12px;border:1px solid #a88878;border-radius:10px;margin:12px 0}
+#labelFields input,#labelFields select{width:100%;margin-top:4px}
+#prepareOffline[hidden]{display:none!important}
