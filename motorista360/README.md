@@ -25,3 +25,6 @@ V4: comparador de gasolina e etanol no menu Combustíveis. Preços por litro e c
 `browser_test.py` é um roteiro opcional de integração via Playwright Chromium em viewport móvel (requer navegador instalado e servidor HTTP local). O arquivo `test-results.txt` contém o resultado dos testes automatizados desta entrega. O Chromium não estava disponível no ambiente de compilação V5, portanto o roteiro de navegador local e o aparelho Android físico não foram homologados antes da publicação.
 
 Demonstração para uso exclusivamente com dados fictícios; não há conta, armazenamento remoto, sincronização nem suporte profissional.
+
+## V5.1 — Layout responsivo
+Margens laterais fluidas no desktop, alinhamento entre cabeçalho, aviso e área útil, menu lateral com espaçamento uniforme, distância entre botões de ação, indicadores e campos de backup. Mantém o menu recolhível, os dados locais, o guia e as funções anteriores.
