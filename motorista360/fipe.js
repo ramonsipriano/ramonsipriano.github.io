@@ -2,6 +2,7 @@
 export const FIPE_BASE='https://fipe.parallelum.com.br/api/v2';
 const TYPES=['cars','motorcycles','trucks'];
 export const isLocalHost=host=>['localhost','127.0.0.1','[::1]','::1'].includes(host);
+export const canQueryPlate=host=>isLocalHost(host)||host==='ramonsipriano.github.io';
 export function normalizePlate(value){const s=String(value||'').toUpperCase().replace(/[\s-]/g,'');if(!/^[A-Z]{3}\d(?:\d|[A-Z])\d{2}$/.test(s))throw Error('Placa inválida (formato antigo ou Mercosul).');return s}
 const numberPart=value=>{const s=String(value||'');if(!/^\d+$/.test(s))throw Error('Seleção inválida');return s};
 const yearPart=value=>{const s=String(value||'');if(!/^\d{4,5}-\d$/.test(s))throw Error('Ano inválido');return s};
@@ -32,6 +33,6 @@ export const fipeModels=(type,brand,fetcher)=>fipeGet('/'+kind(type)+'/brands/'+
 export const fipeYears=(type,brand,model,fetcher)=>fipeGet('/'+kind(type)+'/brands/'+numberPart(brand)+'/models/'+numberPart(model)+'/years',fetcher).then(list);
 export const fipeModel=(type,brand,model,year,fetcher)=>fipeGet('/'+kind(type)+'/brands/'+numberPart(brand)+'/models/'+numberPart(model)+'/years/'+yearPart(year),fetcher).then(selectModelResult);
 export async function fipePlate(plate,{host,consent,fetcher}={}){
- if(!isLocalHost(host)||consent!==true)throw Error('A consulta de placa é permitida apenas na edição local, com autorização.');
+ if(!canQueryPlate(host)||consent!==true)throw Error('A consulta exige autorização e deve ser feita no Motorista360 oficial ou local.');
  return selectPlateResults(await fipeGet('/plates/'+normalizePlate(plate),fetcher));
 }

@@ -1,7 +1,7 @@
 import {createGuide} from './guide.js?v=portfolio5';
 import {METRICS,SHORTCUTS,defaultHome,sanitizeHome} from './dashboard.js?v=6';
 import {weeklyStations,stationName,localDateKey} from './station-week.js?v=6';
-import {isLocalHost,fipeBrands,fipeModels,fipeYears,fipeModel,fipePlate} from './fipe.js?v=6';
+import {canQueryPlate,fipeBrands,fipeModels,fipeYears,fipeModel,fipePlate} from './fipe.js?v=6.1';
 import {newRecordId as id} from './ids.js';
 import {cost,autoDepreciation} from './cost.js';
 import {fuelRecommendation,budget,financing} from './planning.js?v=portfolio4';
@@ -12,7 +12,7 @@ import {protect,restoreBackup,MAX_BACKUP_BYTES} from './protected-backup.js?v=po
 const demoStorage=Object.freeze({getItem:k=>localStorage.getItem('m360.portfolio.'+k),setItem:(k,v)=>localStorage.setItem('m360.portfolio.'+k,v),removeItem:k=>localStorage.removeItem('m360.portfolio.'+k)});
 const $=id=>document.getElementById(id),main=$('main');let db,state,page='Início',detailId=null,busy=false;
 const prior=[],formBaselines=new WeakMap();
-const LEGAL_VERSION='2026-12-25-v2';
+const LEGAL_VERSION='2026-12-25-v3';
 const legalKey='legalConsent';
 const guide = createGuide({dialog:$('guideDialog'),opener:$('guideOpen'),title:$('guideTitle'),description:$('guideDescription'),route:$('guideRoute'),steps:$('guideSteps'),progress:$('guideProgress'),counter:$('guideCounter'),back:$('guideBack'),next:$('guideNext'),skip:$('guideSkip'),storage:demoStorage,doc:document,allowed:()=>started&&!!state&&!!legalConsent()&&!$('appShell').hidden});
 let started=false;
@@ -236,13 +236,13 @@ function renderVehicleForm(){
  brand.onchange=()=>run(async()=>{clear(model);clear(year);result.replaceChildren();if(!brand.value)return;message.textContent='Buscando modelos…';try{populate(model,await fipeModels(type.value,brand.value));message.textContent='Selecione o modelo.'}catch(e){message.textContent=e.message}});
  model.onchange=()=>run(async()=>{clear(year);result.replaceChildren();if(!model.value)return;message.textContent='Buscando anos…';try{populate(year,await fipeYears(type.value,brand.value,model.value));message.textContent='Selecione o ano.'}catch(e){message.textContent=e.message}});
  year.onchange=()=>run(async()=>{result.replaceChildren();if(!year.value)return;message.textContent='Buscando preço…';try{display([await fipeModel(type.value,brand.value,model.value,year.value)]);message.textContent='Confira o resultado e aplique se corresponder ao veículo.'}catch(e){message.textContent=e.message}});
- el('h3','Consulta pela placa (experimental)',helper);el('p','A API informa limite de 5 consultas por mês sem token. O site público usa dados fictícios e não permite enviar placas reais. Na execução local pelo localhost, é possível consultar sua própria placa após autorizar o envio ao serviço externo.',helper);
- if(isLocalHost(location.hostname)){
-  const l=el('label','Placa do seu veículo (não será salva)',helper),plate=el('input',undefined,l);plate.maxLength=9;plate.autocomplete='off';plate.placeholder='ABC1D23';
+ el('h3','Consulta pela placa (experimental)',helper);el('p','Grátis: até 5 consultas mensais sem token, conforme limite da API. Exige internet. Consulte somente seu próprio veículo; não informe placas de terceiros. Não há compra ou assinatura automática.',helper);
+ if(canQueryPlate(location.hostname)){
+  const l=el('label','Placa do seu veículo (não será salva)',helper),plate=el('input',undefined,l);plate.maxLength=9;plate.autocomplete='off';plate.autocapitalize='characters';plate.spellcheck=false;plate.placeholder='ABC1D23';
   const ack=el('label',undefined,helper);ack.className='backup-confirm';const ok=el('input',undefined,ack);ok.type='checkbox';ack.append(' Autorizo enviar esta placa à FIPE API/Parallelum somente para esta consulta. O serviço pode registrar a consulta.');
-  const query=button('Consultar minha placa online',async()=>{if(!ok.checked){message.textContent='Marque a autorização da consulta.';return;}const p=plate.value;plate.value='';ok.checked=false;message.textContent='Consultando placa…';try{display(await fipePlate(p,{host:location.hostname,consent:true}));message.textContent='Escolha a versão correta; a placa e a resposta bruta não foram salvas.'}catch(e){message.textContent=e.message+' Use a busca por modelo ou cadastro manual.'}},helper);
-  ok.onchange=()=>query.disabled=!ok.checked;query.disabled=true;
- }else button('Testar retorno fictício de placa',()=>{display([{name:'Veículo fictício — Modelo de exemplo 2020',code:'000000-0',price:32000,reference:'Simulação, não é uma cotação real'}]);message.textContent='Exemplo fictício. Nenhuma placa foi consultada.'},helper);
+  const query=button('Consultar minha placa online',async()=>{if(!ok.checked||query.disabled)return;const p=plate.value;plate.value='';ok.checked=false;query.disabled=true;plate.disabled=true;ok.disabled=true;result.replaceChildren();message.textContent='Consultando placa…';plateStatus.textContent='Consultando placa…';try{display(await fipePlate(p,{host:location.hostname,consent:true}));message.textContent='Escolha a versão correta; a placa e a resposta bruta não foram salvas.';plateStatus.textContent='Confira o resultado acima antes de aplicar ao cadastro.';result.scrollIntoView({block:'nearest'});}catch(e){message.textContent=e.message+' Use a busca por modelo ou cadastro manual.';plateStatus.textContent=message.textContent;}finally{plate.disabled=false;ok.disabled=false;query.disabled=true;}},helper);
+  const plateStatus=el('p','',helper);plateStatus.setAttribute('role','status');ok.onchange=()=>query.disabled=!ok.checked;query.disabled=true;
+ }else el('p','Abra o endereço oficial do Motorista360 ou o servidor local para consultar.',helper);
  el('p','Para começar mais rápido, informe marca/modelo e os custos estimados. Se não souber o valor atual, deixe zero: a depreciação fica sem estimativa até preencher um valor realista.');
  const f=form('Cadastrar veículo',[field('name','Marca e modelo','text'),field('ownership','Propriedade','text','Próprio',[['Próprio','Próprio'],['Financiado','Financiado'],['Alugado','Alugado']]),field('energyCost','Energia estimada R$/km','number','0.60'),field('maintenanceRate','Provisão manutenção R$/km','number','0.08'),field('marketValue','Valor atual do veículo (FIPE ou avaliação) R$','number','0'),field('annualRate','Taxa anual estimada (%)','number','20'),field('fixedMonthly','Fixos mensais R$','number','0'),field('monthlyKm','KM profissionais mensais','number','5000')],async x=>{
   const mv=n(x.marketValue),ar=n(x.annualRate);if(ar>100)throw Error('Taxa anual máxima: 100%');
