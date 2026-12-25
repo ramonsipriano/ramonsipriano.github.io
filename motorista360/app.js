@@ -1,3 +1,4 @@
+import {createGuide} from './guide.js?v=portfolio5';
 import {newRecordId as id} from './ids.js';
 import {cost,autoDepreciation} from './cost.js';
 import {fuelRecommendation,budget,financing} from './planning.js?v=portfolio4';
@@ -10,6 +11,7 @@ const $=id=>document.getElementById(id),main=$('main');let db,state,page='Iníci
 const prior=[],formBaselines=new WeakMap();
 const LEGAL_VERSION='2026-12-24-v1';
 const legalKey='legalConsent';
+const guide = createGuide({dialog:$('guideDialog'),opener:$('guideOpen'),title:$('guideTitle'),description:$('guideDescription'),route:$('guideRoute'),steps:$('guideSteps'),progress:$('guideProgress'),counter:$('guideCounter'),back:$('guideBack'),next:$('guideNext'),skip:$('guideSkip'),storage:demoStorage,doc:document,allowed:()=>started&&!!state&&!!legalConsent()&&!$('appShell').hidden});
 let started=false;
 function legalConsent(){
  try{
@@ -63,7 +65,7 @@ function bootLegal(){
 function startAccepted(){
  if(started||!legalConsent())return;started=true;
  $('consentGate').hidden=true;$('appShell').hidden=false;$('appShell').inert=false;$('appShell').removeAttribute('aria-hidden');
- init().then(()=>main.focus({preventScroll:true})).catch(e=>{
+ init().then(()=>{main.focus({preventScroll:true});guide.start()}).catch(e=>{
   status('Falha ao iniciar: '+e.message,true);main.replaceChildren();el('h2','Não foi possível iniciar');el('p','Nenhum dado foi apagado. Use HTTP local ou HTTPS. Se houver incompatibilidade no banco, exporte uma cópia para recuperação.');if(state)button('Exportar dados brutos para recuperação',()=>download('motorista360-recuperacao.json',JSON.stringify(state,null,2),'application/json'));
  });
 }
@@ -156,7 +158,7 @@ function initMenu(){
  toggle.onclick=()=>{restoreMenu();setMenu($('nav').hidden,true)};
  compactMenu.addEventListener('change',restoreMenu);
  document.addEventListener('keydown',event=>{
-   if(event.key==='Escape'&&!$('nav').hidden&&(compactMenu.matches||$('nav').contains(document.activeElement))){
+   if(event.key==='Escape'&&!$('guideDialog').open&&!$('nav').hidden&&(compactMenu.matches||$('nav').contains(document.activeElement))){
      setMenu(false,true);
      toggle.focus();
    }
