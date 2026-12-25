@@ -8,3 +8,19 @@
 .demo-banner{padding:.8rem 1rem;background:var(--raised);border-bottom:1px solid var(--line);color:var(--text);font-size:.9rem;line-height:1.5}.demo-banner strong{color:var(--green)}
 
 @media (display-mode:standalone),(display-mode:minimal-ui),(display-mode:fullscreen),(display-mode:window-controls-overlay){#install{display:none!important}}
+
+/* V1.2: practical first-use actions and an optional guided tour. */
+.nav-group{margin:10px 0 3px;padding:0 13px;color:var(--muted);font-size:.73rem;letter-spacing:.07em;text-transform:uppercase;font-weight:800}
+.home-shortcuts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;margin-top:12px}
+.home-shortcut{text-align:left;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:start;background:var(--raised);color:var(--text);border:1px solid var(--line);border-radius:14px;padding:14px}
+.home-shortcut .shortcut-icon{display:grid;place-items:center;background:var(--surface);color:var(--green);font-size:1.4rem;width:40px;height:40px;border-radius:10px}
+.home-shortcut strong,.home-shortcut small{display:block;overflow-wrap:anywhere}.home-shortcut small{color:var(--muted);font-weight:500;line-height:1.4;margin-top:4px}.home-shortcut:hover{border-color:var(--green)}
+.home-section-title{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}.home-section-title h2{margin:0}
+.home-details{padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--surface);margin:16px 0}.home-details summary{color:var(--text);padding:6px;min-height:44px;display:flex;align-items:center;gap:8px}.home-details summary::before{content:'▸';color:var(--green)}.home-details[open] summary::before{content:'▾'}
+.tour-dialog{width:min(94vw,490px);padding:clamp(16px,5vw,24px);max-height:min(92vh,650px);max-height:min(92dvh,650px);border-radius:23px;box-shadow:0 22px 70px #0009}.tour-dialog::backdrop{background:#000b}
+.tour-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.tour-badge{font-size:.85rem;color:var(--green);font-weight:800;letter-spacing:.04em}.tour-progress{border:1px solid var(--line);color:var(--text);background:var(--raised);border-radius:99px;padding:.4rem .7rem;font-size:.83rem}
+.tour-icon{display:grid;place-items:center;width:58px;height:58px;border-radius:19px;background:var(--accent);color:var(--ink);font-size:2rem;font-weight:850}.tour-dialog h2{font-size:clamp(1.5rem,5vw,1.9rem);margin:.8rem 0 .4rem;letter-spacing:-.035em}.tour-dialog h2:focus{outline:none}.tour-dialog p{margin:.5rem 0 1rem}.tour-tip{position:relative;border:1px solid var(--line);border-radius:14px;background:var(--raised);line-height:1.52;padding:15px;font-weight:600;color:var(--text);margin:16px 0}.tour-tip::before{content:'';position:absolute;top:-9px;left:24px;width:14px;height:14px;transform:rotate(45deg);border-left:1px solid var(--line);border-top:1px solid var(--line);background:var(--raised)}
+.tour-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tour-skip{margin-top:9px;width:100%;background:transparent;color:var(--muted);border:1px solid transparent}.tour-dialog .sm{text-align:center;margin:.6rem 0 0}
+@media(max-width:470px){.home-shortcuts{grid-template-columns:1fr}.home-shortcut{padding:11px}.home-shortcut .shortcut-icon{width:36px;height:36px}.home-section-title h2{font-size:1.1rem}.tour-dialog{padding:18px}.tour-dialog button{padding:.7rem .5rem}}
+@media print{#tour,.home-shortcuts,.home-details summary{display:none!important}}
