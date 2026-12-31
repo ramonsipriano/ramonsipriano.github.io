@@ -19,6 +19,25 @@ export function newItem(id,name,qty,unit,sector){
  if(!name.trim()||name.length>100||!Number.isFinite(qty)||qty<=0||qty>100000||Math.abs(qty*1000-Math.round(qty*1000))>1e-6||!['un','kg','L'].includes(unit))throw Error('Informe nome, quantidade e unidade válidos.');
  return {id,name:name.trim(),qty,unit,sector,checked:false,barcode:'',expected:null,shelf:null,market:null};
 }
+// A lista em casa não exige quantidade ou unidade; 1 unidade é só o valor inicial no mercado.
+export function plannedItem(id,name,qtyText,unitText,sector,expectedText=''){
+ const qtyMissing=String(qtyText??'').trim()==='', unitMissing=!unitText;
+ const item=newItem(id,name,qtyMissing?1:Number(String(qtyText).replace(',','.')),unitMissing?'un':unitText,sector);
+ const raw=String(expectedText??'').trim().replace(',','.');
+ if(raw&&(!/^\d+(?:\.\d{1,2})?$/.test(raw)||Number(raw)>1e9))throw Error('Informe um preço previsto válido.');
+ return {...item,qtySpecified:!qtyMissing,unitSpecified:!unitMissing,expected:raw?Number(raw):null};
+}
+export function activeSectors(names,items){return names.filter(name=>items.some(i=>i.sector===name));}
+export function adjustQuantity(qty,unit,direction){
+ if(!Number.isFinite(qty)||qty<=0||!['un','kg','L'].includes(unit)||![1,-1].includes(direction))throw Error('Quantidade inválida.');
+ const step=unit==='un'?1000:100;const n=Math.round(qty*1000), min=unit==='un'?1000:1;
+ // Uma quantidade fracionária existente não deve ser aumentada pelo botão de diminuir.
+ return Math.min(100000000, direction>0?n+step:Math.max(Math.min(n,min),n-step))/1000;
+}
+export function validQuantity(raw){
+ const t=String(raw??'').trim().replace(',','.');if(!/^\d+(?:\.\d{1,3})?$/.test(t))return null;
+ const n=Number(t);return n>0&&n<=100000?n:null;
+}
 export function addSector(names,name){
  const clean=String(name||'').trim().replace(/\s+/g,' ');
  if(!clean||clean.length>50||names.length>=60||names.some(n=>norm(n)===norm(clean)))throw Error('Escolha um nome de setor novo, de até 50 caracteres.');

@@ -1,11 +1,11 @@
-import {accepted,accept,load as readState,save as writeState,record} from './storage.js?v=7';
+import {accepted,accept,load as readState,save as writeState,record} from './storage.js?v=7.2';
 import {line} from './money.js';
 import {openScanner} from './scanner.js?v=6';
 import {lookupProduct} from './scan-utils.js?v=6';
 import {marketKey,marketOptions,dayKey,periodPurchases,comparePurchases} from './comparison.js?v=7';
-import {createGuide} from './guide.js?v=7';
+import {createGuide} from './guide.js?v=7.2';
 import {comparisonMarkup} from './comparison-view.js?v=7';
-import {SECTORS,sectorFor,migrateState,newItem,addSector,basket,finishPurchase,reusePurchase,fictionalItems,paidPrice,hasPrice} from "./shopping.js?v=7";
+import {SECTORS,sectorFor,migrateState,plannedItem,activeSectors,adjustQuantity,validQuantity,addSector,basket,finishPurchase,reusePurchase,fictionalItems,paidPrice,hasPrice} from "./shopping.js?v=7.2";
 (()=>{"use strict";
 
 const state={budget:0,items:[],history:[],lists:[],active:"Principal",store:"",sectors:[...SECTORS]};const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -20,22 +20,25 @@ function save(){try{writeState(state);return true}catch(e){toast(e.message);try{
 function load(){try{Object.assign(state,{lists:[],active:"Principal",store:""},migrateState(readState()));return true}catch(e){toast(e.message);return false}}
 function render(){renderWorkspace();renderList();renderMarket();renderHistory();renderCompare();$("#budget").value=state.budget||""}
 const openSectors={list:new Set(),market:new Set()},initialized={list:new Set(),market:new Set()};
-let hideEmpty=false,editing=null,returnView='list',pendingScan=null;
+let editing=null,returnView='list',pendingScan=null;
 const qtyText=i=>Number(i.qty).toLocaleString('pt-BR',{maximumFractionDigits:3})+' '+(i.unit||'un');
 const priceText=v=>hasPrice(v)?money(v):'Sem preço';
 function sectorGroups(target,view,markup){
- target.innerHTML=state.sectors.filter(name=>view==='market'?state.items.some(i=>i.sector===name):!hideEmpty||state.items.some(i=>i.sector===name)).map(name=>{
+ target.innerHTML=activeSectors(state.sectors,state.items).map(name=>{
  const items=state.items.filter(i=>i.sector===name);
  if(!initialized[view].has(name)){initialized[view].add(name);if(items.length)openSectors[view].add(name)}
  const count=view==='market'?items.filter(i=>i.checked).length+'/'+items.length:items.length;
- return `<details class="card sectorCard" data-sector="${esc(name)}" ${openSectors[view].has(name)?'open':''}><summary><span>${esc(name)}</span><span class="sectorCount">${count} ${view==='market'?'no carrinho':items.length===1?'produto':'produtos'}</span></summary>${items.map(markup).join('')||'<p>Nenhum produto neste setor.</p>'}${view==='list'?'<button type="button" class="secondary sectorAdd" data-add-sector="'+esc(name)+'">＋ Adicionar produto</button>':''}</details>`;
+ return `<details class="card sectorCard" data-sector="${esc(name)}" ${openSectors[view].has(name)?'open':''}><summary><span>${esc(name)}</span><span class="sectorCount">${count} ${view==='market'?'no carrinho':items.length===1?'produto':'produtos'}</span></summary>${items.map(markup).join('')}</details>`;
  }).join('');
  target.querySelectorAll('details.sectorCard').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)openSectors[view].add(d.dataset.sector);else openSectors[view].delete(d.dataset.sector)}));
 }
 function renderList(){
  const select=$('#sector'),old=select.value;select.innerHTML=state.sectors.map(n=>'<option>'+esc(n)+'</option>').join('');select.value=state.sectors.includes(old)?old:state.sectors[0];
  $('#empty').classList.toggle('hidden',state.items.length>0);
- sectorGroups($('#items'),'list',i=>`<article class="item"><div><b>${esc(i.name)}</b><div class="meta">${esc(qtyText(i))}${i.checked?' • No carrinho':''}</div></div><div class="actions"><button data-edit="${esc(i.id)}">Editar</button><button class="danger" data-del="${esc(i.id)}">Excluir</button></div></article>`);
+ sectorGroups($('#items'),'list',i=>{
+ const details=[i.qtySpecified!==false&&i.unitSpecified!==false?qtyText(i):i.qtySpecified!==false?String(i.qty).replace('.',','):i.unitSpecified!==false?(i.unit||'un'):'',hasPrice(i.expected)?'Previsto '+money(i.expected):'',i.checked?'No carrinho':''].filter(Boolean);
+ return `<article class="item compactItem"><div><b>${esc(i.name)}</b></div><details class="itemMenu"><summary aria-label="Opções de ${esc(i.name)}">⋮</summary><div class="itemMenuPanel">${details.length?'<div class="meta">'+esc(details.join(' • '))+'</div>':''}<div class="actions"><button type="button" data-edit="${esc(i.id)}">Editar</button><button type="button" class="danger" data-del="${esc(i.id)}">Excluir</button></div></div></details></article>`;
+ });
 }
 function refreshMarketTotals(){
  const r=basket(state.items);$('#count').textContent=r.checked+'/'+r.all;$('#total').textContent=money(r.total);$('#missingPrices').textContent=r.unknown?r.unknown+' sem preço • total parcial':'';
@@ -44,7 +47,10 @@ function refreshMarketTotals(){
 }
 function renderMarket(){
  refreshMarketTotals();$('#marketEmpty').classList.toggle('hidden',!!state.items.length);
- sectorGroups($('#marketItems'),'market',i=>`<article class="item marketItem ${i.checked?'checked':''}"><div class="marketProduct"><label><input type="checkbox" data-check="${esc(i.id)}" ${i.checked?'checked':''}><span>${esc(i.name)}<span class="meta"><br>${esc(qtyText(i))}</span></span></label><span class="priceBadge ${hasPrice(i.market)?'':'unpriced'}">${priceText(i.market)}${hasPrice(i.market)?' / '+esc(i.unit||'un'):''}</span></div><div class="marketEdit"><label class="priceEditor">Preço unitário (opcional)<input aria-label="Preço de ${esc(i.name)}" data-id="${esc(i.id)}" data-field="market" type="number" inputmode="decimal" min="0" step=".01" max="1000000000" placeholder="Sem preço" value="${hasPrice(i.market)?i.market:''}"></label><div class="actions"><button type="button" data-scan-price="price" data-product="${esc(i.id)}">🏷️ Preço</button><button type="button" data-scan-price="label" data-product="${esc(i.id)}">📷 Etiqueta</button><button type="button" data-edit="${esc(i.id)}">Editar</button><button class="danger" type="button" data-del="${esc(i.id)}">Excluir</button></div></div></article>`);
+ sectorGroups($('#marketItems'),'market',i=>`<article class="item marketItem ${i.checked?'checked':''}"><div class="marketProduct"><label><input type="checkbox" data-check="${esc(i.id)}" ${i.checked?'checked':''}><span>${esc(i.name)}</span></label><span class="priceBadge ${hasPrice(i.market)?'':'unpriced'}">${priceText(i.market)}${hasPrice(i.market)?' / '+esc(i.unit||'un'):''}</span></div>
+ <div class="marketPrimary"><div class="qtyEditor"><label for="qty-${esc(i.id)}">Quantidade</label><div class="qtyStepper"><input id="qty-${esc(i.id)}" aria-label="Quantidade de ${esc(i.name)}" data-id="${esc(i.id)}" data-field="qty" type="number" inputmode="decimal" min="0.001" step="0.001" max="100000" value="${i.qty}"><div class="qtyArrows"><button type="button" data-step="1" data-product="${esc(i.id)}" aria-label="Aumentar quantidade de ${esc(i.name)}">▲</button><button type="button" data-step="-1" data-product="${esc(i.id)}" aria-label="Diminuir quantidade de ${esc(i.name)}">▼</button></div></div><select aria-label="Unidade de ${esc(i.name)}" data-id="${esc(i.id)}" data-field="unit"><option value="un" ${(i.unit||'un')==='un'?'selected':''}>Unidade / pacote</option><option value="kg" ${i.unit==='kg'?'selected':''}>kg</option><option value="L" ${i.unit==='L'?'selected':''}>Litro</option></select></div>
+ <label class="priceEditor">Preço unitário (opcional)<input aria-label="Preço de ${esc(i.name)}" data-id="${esc(i.id)}" data-field="market" type="number" inputmode="decimal" min="0" step=".01" max="1000000000" placeholder="Sem preço" value="${hasPrice(i.market)?i.market:''}">${hasPrice(i.expected)?'<span class="meta">Previsto: '+esc(money(i.expected))+'</span>':''}<span class="meta itemSubtotal">${hasPrice(i.market)?'Subtotal: '+money(line(i.qty,i.market)/100):'Subtotal: —'}</span></label></div>
+ <div class="actions marketItemActions"><button type="button" data-scan-price="price" data-product="${esc(i.id)}">🏷️ Preço</button><button type="button" data-scan-price="label" data-product="${esc(i.id)}">📷 Etiqueta</button><details class="itemMenu"><summary aria-label="Opções de ${esc(i.name)}">⋮</summary><div class="actions"><button type="button" data-edit="${esc(i.id)}">Editar</button><button class="danger" type="button" data-del="${esc(i.id)}">Excluir</button></div></details></div></article>`);
 }
 function renderHistory(){
  const paid=state.history.reduce((a,p)=>a+Math.round(p.total*100),0),unknown=state.history.flatMap(h=>h.items).filter(i=>!hasPrice(paidPrice(i))).length;
@@ -113,11 +119,11 @@ $("#compareMode").addEventListener("change",()=>{comparisonMode();if(!state.hist
 $("#compareForm").addEventListener("input",e=>{if(e.target.id!=="compareMode")$("#compareOutput").replaceChildren()});
 $("#compareForm").addEventListener("submit",e=>{e.preventDefault();if(!requireConsent())return;try{showComparison(comparisonData())}catch(err){compareNotice(err.message)}});
 $("#openCompare").onclick=()=>setView("compare");
-function clearForm(){editing=null;pendingScan=null;returnView='list';$('#form').reset();$('#qty').value=1;$('#submitItem').textContent='Adicionar produto';$('#cancelEdit').hidden=true;$('#scanDraft').hidden=true;$('#scanDraft').textContent='';}
+function clearForm(){editing=null;pendingScan=null;returnView='list';$('#form').reset();$('#homeOptions').open=false;$('#submitItem').textContent='Adicionar produto';$('#cancelEdit').hidden=true;$('#scanDraft').hidden=true;$('#scanDraft').textContent='';}
 function openForm(sector,view='list',item=null,scan=null){
  clearForm();returnView=view;editing=item?.id||null;pendingScan=scan;
- setView('list');$('#sector').value=sector||state.sectors[0];if(item){$('#name').value=item.name;$('#qty').value=item.qty;$('#unit').value=item.unit||'un';$('#submitItem').textContent='Salvar alteração';$('#cancelEdit').hidden=false}
- if(scan&&!item){$('#scanDraft').hidden=false;$('#scanDraft').textContent=hasPrice(scan.price)?'Etiqueta lida: '+money(scan.price)+' / '+scan.unit+'. Confira a embalagem antes de salvar.':'Código identificado. Confira o produto.';$('#name').value=scan.name;$('#unit').value=scan.unit||'un';$('#submitItem').textContent='Adicionar produto e preço';$('#cancelEdit').hidden=false}
+ setView('list');$('#sector').value=sector||state.sectors[0];if(item){$('#name').value=item.name;$('#qty').value=item.qtySpecified===false?'':item.qty;$('#unit').value=item.unitSpecified===false?'':item.unit||'un';$('#expected').value=hasPrice(item.expected)?item.expected:'';$('#homeOptions').open=true;$('#submitItem').textContent='Salvar alteração';$('#cancelEdit').hidden=false}
+ if(scan&&!item){$('#scanDraft').hidden=false;$('#scanDraft').textContent=hasPrice(scan.price)?'Etiqueta lida: '+money(scan.price)+' / '+scan.unit+'. Confira a embalagem antes de salvar.':'Código identificado. Confira o produto.';$('#name').value=scan.name;$('#unit').value=scan.unit||'un';$('#homeOptions').open=true;$('#submitItem').textContent='Adicionar produto e preço';$('#cancelEdit').hidden=false}
  $('#form').scrollIntoView({block:'center'});$('#name').focus();
 }
 function applyPrice(i,v){i.market=v;i.shelf=v;}
@@ -133,13 +139,13 @@ $('#scanLabel').onclick=()=>{if(requireConsent())openScanner('label',v=>{
  })};
 $('#goMarket').onclick=()=>setView('market');
 $('#addInMarket').onclick=()=>openForm(state.sectors[0],'market');
-$('#addSector').onclick=()=>{if(!requireConsent())return;const name=prompt('Nome do novo setor:');if(name===null)return;try{state.sectors=addSector(state.sectors,name);const added=state.sectors.at(-1);openSectors.list.add(added);hideEmpty=false;$('#toggleEmptySectors').setAttribute('aria-pressed','false');$('#toggleEmptySectors').textContent='Ocultar setores vazios';if(save()){renderList();$('#sector').value=added;toast('Setor criado.')}}catch(e){toast(e.message)}};
-$('#toggleEmptySectors').onclick=()=>{hideEmpty=!hideEmpty;$('#toggleEmptySectors').setAttribute('aria-pressed',String(hideEmpty));$('#toggleEmptySectors').textContent=hideEmpty?'Mostrar setores vazios':'Ocultar setores vazios';renderList()};
+$('#addSector').onclick=()=>{if(!requireConsent())return;const name=prompt('Nome do novo setor:');if(name===null)return;try{state.sectors=addSector(state.sectors,name);const added=state.sectors.at(-1);if(save()){renderList();$('#sector').value=added;$('#name').focus();toast('Setor criado.')}}catch(e){toast(e.message)}};
 $('#cancelEdit').onclick=()=>{const v=returnView;clearForm();setView(v)};
+$('#form').addEventListener('invalid',e=>{if(e.target.closest('#homeOptions'))$('#homeOptions').open=true;},true);
 $('#form').onsubmit=e=>{
  e.preventDefault();if(!requireConsent())return;const v=returnView;
- try{const item=newItem(editing||localId(),$('#name').value,Number($('#qty').value),$('#unit').value,$('#sector').value);
- if(editing){const i=state.items.find(i=>i.id===editing);if(!i)throw Error('Produto não encontrado.');const unitChanged=i.unit!==item.unit;Object.assign(i,{name:item.name,qty:item.qty,unit:item.unit,sector:item.sector});if(unitChanged){i.shelf=i.market=i.expected=null;i.barcode='';}}
+ try{const item=plannedItem(editing||localId(),$('#name').value,$('#qty').value,$('#unit').value,$('#sector').value,$('#expected').value);
+ if(editing){const i=state.items.find(i=>i.id===editing);if(!i)throw Error('Produto não encontrado.');const unitChanged=i.unit!==item.unit;Object.assign(i,{name:item.name,qty:item.qty,unit:item.unit,sector:item.sector,qtySpecified:item.qtySpecified,unitSpecified:item.unitSpecified,expected:item.expected});if(unitChanged){i.shelf=i.market=null;i.barcode='';}}
  else {if(pendingScan){if(hasPrice(pendingScan.price)&&pendingScan.unit===item.unit)applyPrice(item,pendingScan.price);item.barcode=pendingScan.barcode||'';}state.items.push(item);}
  openSectors.list.add(item.sector);openSectors.market.add(item.sector);if(!save())return;clearForm();render();$('#sector').value=item.sector;setView(v);toast('Produto salvo.');
  }catch(err){toast(err.message)}
@@ -153,6 +159,7 @@ function editOrDelete(e,view){
 }
 $('#items').addEventListener('click',e=>editOrDelete(e,'list'));
 $('#marketItems').addEventListener('click',e=>{
+ const step=e.target.closest('[data-step]');if(step){if(!requireConsent())return;const i=state.items.find(x=>x.id===step.dataset.product);if(!i)return;i.qty=adjustQuantity(i.qty,i.unit||'un',Number(step.dataset.step));i.qtySpecified=true;if(save())updateMarketItem(step.closest('.marketItem'),i);return;}
  const b=e.target.closest('[data-scan-price]');if(!b){editOrDelete(e,'market');return;}if(!requireConsent())return;
  const id=b.dataset.product,mode=b.dataset.scanPrice;
  openScanner(mode,v=>{const i=state.items.find(x=>x.id===id);if(!i||!requireConsent())return;if(mode==='label'&&!applyLabel(i,v))return;if(mode==='price')applyPrice(i,v);if(save()){renderMarket();toast('Preço confirmado e salvo.')}});
@@ -161,9 +168,18 @@ $('#marketItems').addEventListener('change',e=>{
  const x=e.target;if(!requireConsent())return;
  if(x.dataset.check){const i=state.items.find(a=>a.id===x.dataset.check);if(i){i.checked=x.checked;if(save())renderMarket();}return;}
  if(!x.dataset.field)return;const i=state.items.find(a=>a.id===x.dataset.id);if(!i)return;
+ if(x.dataset.field==='qty'){const v=validQuantity(x.value);if(v===null){x.value=i.qty;toast('Digite uma quantidade maior que zero, com até 3 casas decimais.');return;}i.qty=v;i.qtySpecified=true;if(save())updateMarketItem(x.closest('.marketItem'),i);return;}
+ if(x.dataset.field==='unit'){if(!['un','kg','L'].includes(x.value))return;if((i.unit||'un')!==x.value){if([i.market,i.shelf,i.expected].some(hasPrice)&&!confirm('Ao alterar a unidade, os preços registrados deste produto serão limpos. Continuar?')){x.value=i.unit||'un';return;}i.unit=x.value;i.unitSpecified=true;i.market=i.shelf=i.expected=null;i.barcode='';if(save()){renderMarket();toast('Unidade atualizada.');}}return;}
  const v=x.value.trim()===''?null:parsePrice(x.value);if(x.value.trim()!==''&&v===null){x.value=i.market??'';toast('Digite um preço válido.');return;}
- applyPrice(i,v);if(save()){refreshMarketTotals();const badge=x.closest(".marketItem")?.querySelector(".priceBadge");if(badge){badge.textContent=priceText(v)+(hasPrice(v)?" / "+(i.unit||"un"):"");badge.classList.toggle("unpriced",!hasPrice(v));}}
+ applyPrice(i,v);if(save())updateMarketItem(x.closest('.marketItem'),i);
 });
+function updateMarketItem(row,i){
+ refreshMarketTotals();if(!row)return;const qty=row.querySelector('[data-field="qty"]');if(qty)qty.value=i.qty;
+ const badge=row.querySelector('.priceBadge');if(badge){badge.textContent=priceText(i.market)+(hasPrice(i.market)?' / '+(i.unit||'un'):'');badge.classList.toggle('unpriced',!hasPrice(i.market));}
+ const sub=row.querySelector('.itemSubtotal');if(sub)sub.textContent=hasPrice(i.market)?'Subtotal: '+money(line(i.qty,i.market)/100):'Subtotal: —';
+ renderList();
+}
+$('#invoiceCheck').onclick=()=>$('#finish').click();
 $('#saveBudget').onclick=()=>{if(!requireConsent())return;const v=$('#budget').value.trim()===''?0:parsePrice($('#budget').value);if(v===null){toast('Digite um orçamento válido.');return;}state.budget=v;if(save()){renderMarket();toast('Orçamento salvo.')}};
 $('#clearList').onclick=()=>{if(!requireConsent()||!state.items.length)return;if(confirm('Limpar itens desta lista? Compras anteriores não serão alteradas.')){state.items=[];clearForm();if(save())render()}};
 $('#finish').onclick=()=>{
@@ -201,7 +217,7 @@ $('#historyItems').addEventListener('click',e=>{const b=e.target.closest('[data-
  state.lists.push({name,budget:0,store:'',items:reusePurchase(p,localId).map(i=>({...i,sector:state.sectors.includes(i.sector)?i.sector:sectorFor(i.name)}))});switchList(name);setView('list');toast('Nova lista criada. O histórico não mudou.');
 });
 $("#export").onclick=()=>{if(!requireConsent())return;let b=new Blob([JSON.stringify(state,null,2)],{type:"application/json"}),u=URL.createObjectURL(b),a=document.createElement("a");a.href=u;a.download=`precocerto-backup-${new Date().toISOString().slice(0,10)}.json`;a.click();URL.revokeObjectURL(u)};
-function setView(v){$$(".tab").forEach(x=>{const active=x.dataset.view===v;x.classList.toggle("active",active);if(active)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});$$(".view").forEach(x=>x.classList.toggle("active",x.id===v));$("#planningControls").hidden=!["list","market"].includes(v);$("#theme").hidden=v!=="list"}
+function setView(v){$$(".tab").forEach(x=>{const active=x.dataset.view===v;x.classList.toggle("active",active);if(active)x.setAttribute("aria-current","page");else x.removeAttribute("aria-current")});$$(".view").forEach(x=>x.classList.toggle("active",x.id===v));$("#planningControls").hidden=!["list","market"].includes(v);$("#theme").hidden=v!=="list";$('#headerMenu').open=false;if(v==='market')renderMarket();if(v==='list')renderList();}
 const guide=createGuide({hasConsent:consent,isReady:()=>!$("#app").inert&&$("#consent").classList.contains("hidden"),setView,getView:()=>$(".tab.active").dataset.view});
 
 $$(".tab").forEach(b=>b.onclick=()=>setView(b.dataset.view));
@@ -230,7 +246,7 @@ async function prepareOffline(){
    if(!("serviceWorker"in navigator)||!("caches"in window)||!isSecureContext)throw Error();
    await navigator.serviceWorker.register("sw.js");
    const active=await navigator.serviceWorker.ready;
-   const cache=await caches.open("precocerto-portfolio-v7.1-"+active.scope);
+   const cache=await caches.open("precocerto-portfolio-v7.2-"+active.scope);
    const requests=await cache.keys();
    const names=requests.map(r=>new URL(r.url).pathname.split("/").pop());
    const ready=["index.html","app.js","scanner.js","label-reader.js","shopping.js","worker.min.js","tesseract-core-lstm.wasm.js","eng.traineddata.gz","storage.js","zxing-browser.min.js"].every(n=>names.includes(n));

@@ -54,3 +54,16 @@ V6.1.1: a página inicial passa a ser armazenada com identificador de versão no
 - Testes: 41 testes Node e 24 verificações de regressão. O teste no aparelho físico segue a cargo do usuário.
 
 V7.1: nome exclusivo para o exemplo de oito produtos, confirmação adicional de etiqueta com nome diferente e aviso de preço provisório no formulário ao escanear.
+
+## V7.2 — Lista compacta e quantidade no mercado (31/12/2026)
+
+Base: V7.1 já existente, preservando as chaves de armazenamento local e consentimento, IndexedDB, listas, setores personalizados, histórico, comparador, exportação, leitor de etiquetas e código de barras.
+
+- **Em casa:** somente setor e produto são necessários. "Mais opções" abre/recolhe quantidade, unidade e preço unitário previsto. O preço previsto é separado do preço observado no mercado. Sem quantidade ou unidade preenchida, o mercado começa com 1 unidade/pacote como valor operacional ajustável; a lista não exibe essa quantidade como se tivesse sido informada. Mesmo itens antigos mantêm seus valores; seus detalhes ficam dentro do menu de cada produto.
+- **Setores:** somente setores que contêm produtos aparecem na lista; todos os setores continuam selecionáveis, inclusive personalizados. Criar setor não o torna visível até inserir um produto; remover o último item oculta o setor sem excluir sua configuração.
+- **No mercado:** setas ▲ e ▼ ajustam a quantidade em 1 unidade/pacote ou 0,1 kg/L (100 g/ml); também há campo digitável com até três casas decimais. O mínimo é positivo. Subtotal e total do carrinho são recalculados de imediato; alterar a unidade pode limpar os preços incompatíveis, após confirmação.
+- O leitor de etiqueta permanece visível. Código de barras e conferência de valores da nota fiscal ficam em “Mais opções do mercado”, recolhidas por padrão. Conferência de nota fiscal reutiliza a tela manual de conferência de valores no caixa; esta versão **não** implementa importação, foto/OCR ou consulta automática de NF-e.
+- Cabeçalho compacto, menu expansível, lista ativa compacta, demonstração e gerenciamento de listas recolhidos. Guia rápido atualizado. Cache do service worker alterado para V7.2 sem mudar a chave de dados.
+- A versão não foi publicada no GitHub. A validação visual em navegador real e Android físico da V7.2 está pendente; o navegador disponível não abriu o servidor local. Os testes em Node incluem execução do entrypoint de interface com DOM simulado; não são homologação visual ou da câmera.
+
+Para validar localmente: extraia todos os arquivos, abra o terminal na pasta e execute `python -m http.server 8765`; entre em `http://localhost:8765/` no Chrome. O acesso local não contém automaticamente os dados já guardados em outro domínio. Antes de substituir a versão hospedada, exporte o backup pela aba Histórico. 
