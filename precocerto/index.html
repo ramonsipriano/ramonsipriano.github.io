@@ -8,14 +8,14 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
 <title>PreçoCerto — Lista de Compras</title>
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png"><link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="style.css?v=7.2">
+<link rel="stylesheet" href="style.css?v=7.3">
 <script src="zxing-browser.min.js" defer></script>
 <script src="tesseract.min.js" defer></script>
-<script src="app.js?v=7.2" type="module"></script>
+<script src="app.js?v=7.3" type="module"></script>
 </head>
 <body>
 <div id="app" inert aria-hidden="true">
-<header><div class="brandBlock"><img class="mascot" src="icon-192.png" alt="Capivara mascote"><div><h1>PreçoCerto</h1><span class="meta">V7.2</span></div></div><details class="headerMenu" id="headerMenu"><summary aria-label="Menu do aplicativo">☰ <span>Menu</span></summary><div class="headerActions"><button id="guideHelp" type="button" class="secondary" aria-haspopup="dialog">Guia rápido</button><span id="offlineState" role="status">Preparando modo offline…</span><button id="prepareOffline" type="button" class="secondary">Preparar offline</button><button id="theme" type="button">Tema</button><button id="install" type="button" class="secondary hidden">Instalar</button></div></details></header>
+<header><div class="brandBlock"><img class="mascot" src="icon-192.png" alt="Capivara mascote"><div><h1>PreçoCerto</h1><span class="meta">V7.3</span></div></div><details class="headerMenu" id="headerMenu"><summary aria-label="Menu do aplicativo">☰ <span>Menu</span></summary><div class="headerActions"><button id="guideHelp" type="button" class="secondary" aria-haspopup="dialog">Guia rápido</button><span id="offlineState" role="status">Preparando modo offline…</span><button id="prepareOffline" type="button" class="secondary">Preparar offline</button><button id="theme" type="button">Tema</button><button id="install" type="button" class="secondary hidden">Instalar</button></div></details></header>
 <main>
 <details class="card demoNotice" aria-label="Demonstração"><summary>Sobre a demonstração</summary><p>Experimente com dados fictícios. Os registros ficam neste navegador. Não informe dados pessoais.</p><button id="loadSample" type="button">Carregar exemplo</button></details>
 <nav class="tabs" aria-label="Etapas da compra"><button type="button" class="tab active" data-view="list" aria-label="Lista" aria-current="page">Em casa</button><button type="button" class="tab" data-view="market" aria-label="Modo Mercado">No mercado</button><button type="button" class="tab" data-view="history" aria-label="Histórico">Histórico</button><button type="button" class="tab" data-view="compare" aria-label="Comparar">Comparar</button></nav>
@@ -48,8 +48,21 @@
 <div id="marketEmpty" class="empty card hidden"><b>Nenhum item.</b><span>Adicione produtos na lista ou aqui no mercado.</span></div>
 </section>
 <section id="history" class="view" aria-label="Histórico">
-<div class="heading"><div><small>ANALISAR</small><h2>Histórico</h2></div><button id="export" class="secondary">Exportar backup</button></div>
-<div class="actions"><button id="openCompare" type="button">Comparar compras</button><button id="csv">Exportar CSV</button><label>Restaurar backup<input id="restore" type="file" accept=".json,application/json"></label></div><div id="metrics" class="card workspace"></div><div id="historyItems"></div>
+<div class="heading"><div><small>ANALISAR</small><h2>Histórico</h2></div></div>
+<div class="actions"><button id="openCompare" type="button">Comparar compras</button><button id="csv">Exportar CSV dos resultados</button></div>
+<details class="card historyTools"><summary>Pesquisar e filtrar compras</summary>
+<div class="historyFilter"><label>Produto, mercado ou lista<input id="historySearch" type="search" placeholder="Ex.: Arroz"></label>
+<label>Mercado<select id="historyMarket"><option value="">Todos</option></select></label>
+<label>De<input id="historyStart" type="date"></label><label>Até<input id="historyEnd" type="date"></label>
+<label>Situação da conferência<select id="historyStatus"><option value="all">Todas</option><option value="above">Cobrança a maior</option><option value="below">Cobrança a menor</option><option value="matched">Tudo conforme</option><option value="unknown">Não totalmente conferido</option></select></label>
+<button id="historyClear" class="secondary" type="button">Limpar filtros</button></div></details>
+<details class="card historyTools"><summary>Backup e recuperação</summary>
+<p class="meta">A exportação inclui todas as listas e compras. Guarde uma cópia fora deste navegador; o arquivo contém seus registros e não é criptografado.</p>
+<div class="actions"><button id="export" class="secondary" type="button">Exportar backup completo</button><button id="rollback" class="secondary" type="button">Recuperar cópia anterior</button><button id="exportRaw" class="secondary" type="button">Baixar dados originais (emergência)</button></div>
+<label>Restaurar backup (*.json)<input id="restore" type="file" accept=".json,application/json"></label>
+<p id="backupStatus" class="meta" role="status"></p>
+</details>
+<div id="metrics" class="card workspace" aria-live="polite"></div><div id="historyNotice" class="meta" role="status"></div><div id="historyItems"></div>
 <div id="historyEmpty" class="empty card"><b>Nenhuma compra.</b><span>Compras finalizadas aparecerão aqui.</span></div>
 </section>
 <section id="compare" class="view" aria-label="Comparar compras">
@@ -83,7 +96,7 @@
 <div class="modal"><div class="modalHead"><h2 id="legalTitle"></h2><button id="close">×</button></div><div id="legal"></div></div>
 </div>
 <dialog id="checkoutDialog" aria-labelledby="checkoutTitle">
-<form id="checkoutForm"><h2 id="checkoutTitle">Finalizar compra</h2><p>Confira apenas os produtos marcados no carrinho. Os preços são opcionais; deixe em branco os valores desconhecidos. Produtos não comprados continuarão na lista.</p><label for="checkoutStore">Nome do mercado<input id="checkoutStore" required maxlength="100" placeholder="Ex.: Mercado da esquina"></label><p id="checkoutSummary" role="status"></p><div id="checkoutFields"></div><div class="actions"><button id="cancelCheckout" type="button" class="secondary">Voltar</button><button type="submit">Registrar compra</button></div></form>
+<form id="checkoutForm"><h2 id="checkoutTitle">Finalizar compra</h2><p>Confira apenas os produtos marcados no carrinho. Os preços são opcionais; deixe em branco os valores desconhecidos. Produtos não comprados continuarão na lista.</p><label for="checkoutStore">Nome do mercado<input id="checkoutStore" required maxlength="100" placeholder="Ex.: Mercado da esquina"></label><p id="checkoutSummary" role="status"></p><p id="checkoutDivergence" class="meta" aria-live="polite"></p><div id="checkoutFields"></div><div class="actions"><button id="cancelCheckout" type="button" class="secondary">Voltar</button><button type="submit">Registrar compra</button></div></form>
 </dialog>
 <dialog id="scanDialog" aria-labelledby="scanTitle">
 <h2 id="scanTitle"></h2><p id="scanHelp"></p>
@@ -104,5 +117,11 @@
 <div class="guideActions"><button id="guideBack" type="button" class="secondary">Voltar</button><button id="guideNext" type="button">Próximo</button></div>
 <p class="guideFoot">O guia não registra compras nem muda seus dados. Você pode rever pelo botão Guia rápido.</p>
 </dialog>
+<dialog id="reportDialog" aria-labelledby="reportTitle">
+<h2 id="reportTitle">Relatório de conferência</h2><div id="reportBody"></div><div class="actions"><button id="printReport" type="button">Imprimir / salvar PDF</button><button id="reportCsv" type="button" class="secondary">Exportar CSV</button><button id="closeReport" type="button" class="secondary">Fechar</button></div></dialog>
+<div id="restorePanel" class="overlay hidden" role="dialog" aria-modal="true" aria-labelledby="restorePanelTitle">
+<div class="consent"><h2 id="restorePanelTitle">Recuperação de dados locais</h2>
+<p>O aplicativo não conseguiu abrir os registros. Eles não foram apagados. Baixe a cópia original ou restaure um backup válido.</p><div class="actions"><button id="downloadOriginal" type="button">Baixar dados originais</button><button id="rollbackBlocked" class="secondary" type="button">Recuperar cópia anterior</button></div>
+<label>Escolher backup<input id="restoreBlocked" type="file" accept=".json,application/json"></label><p id="blockedStatus" role="status"></p></div></div>
 <div id="toast" class="toast" aria-live="polite"></div>
 </body></html>

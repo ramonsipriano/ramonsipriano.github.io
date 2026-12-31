@@ -142,3 +142,26 @@ main{padding-top:10px}.demoNotice{display:block;padding:6px 10px;margin:0 0 8px;
 @media(max-width:480px){main{width:calc(100% - 20px)}.tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.tabs .tab{font-size:.86rem}#form{grid-template-columns:1fr}#form>label{grid-column:1/-1}.listHeader{display:flex;flex-wrap:wrap}.listHeader label{flex:1 1 150px}.listHeader select{flex:1}.listMenu>summary{min-height:36px}.brandBlock .mascot{width:28px;height:28px}.summary{grid-template-columns:repeat(2,minmax(0,1fr))}.summary .card:last-child{grid-column:1/-1}.marketPrimary{grid-template-columns:1fr 1fr}}
 @media(max-width:320px){.marketPrimary,.optionalFields{grid-template-columns:1fr}.qtyStepper{grid-template-columns:1fr 48px}.listHeader label{flex-basis:100%}}
 .itemMenuPanel{position:absolute;right:0;top:100%;z-index:4;min-width:175px;max-width:min(80vw,280px);padding:9px;background:#2d211b;border:1px solid #a88878;border-radius:9px;box-shadow:0 5px 12px #0006}.itemMenuPanel .meta{margin:0 0 5px;overflow-wrap:anywhere}.itemMenuPanel .actions{flex-wrap:nowrap}.itemMenuPanel button{min-height:44px}.light .itemMenuPanel{background:#fffaf5}
+
+/* V7.3 — relatórios e recuperação sem ocupar o modo de compras. */
+.historyTools{margin:8px 0;padding:12px}
+.historyTools>summary{cursor:pointer;font-weight:750;min-height:38px;display:flex;align-items:center}
+.historyFilter{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding-top:8px}
+.historyFilter label,.historyTools label{min-width:0;font-size:.87rem;display:grid;gap:4px}
+.historyFilter input,.historyFilter select,.historyTools input{width:100%;min-height:44px}
+.historyDivergence{display:grid;gap:4px;font-size:.85rem;margin:10px 0;padding:9px;border:1px solid #a88878;border-radius:8px}
+.checkoutLineStatus{font-weight:650!important}
+.reportLine{border-top:1px solid #a88878;padding:10px 0;overflow-wrap:anywhere}
+#reportDialog{max-width:700px;width:min(94vw,700px)}
+#reportBody{overflow-wrap:anywhere}
+#restorePanel .consent{max-height:92vh;overflow:auto}
+#restorePanel input{margin:8px 0}
+@media(max-width:420px){.historyFilter{grid-template-columns:1fr}.historyTools>.actions{flex-wrap:wrap}.historyTools>.actions button{flex:1 1 100%}}
+@media print{
+ body:has(#reportDialog[open]){background:white!important;color:black!important}
+ body:has(#reportDialog[open])>div:not(#reportDialog),body:has(#reportDialog[open])>dialog:not(#reportDialog){display:none!important}
+ #reportDialog[open]{position:static!important;inset:auto!important;margin:0!important;padding:0!important;max-width:none!important;width:auto!important;max-height:none!important;height:auto!important;overflow:visible!important;background:white!important;color:black!important;border:0!important;box-shadow:none!important}
+ #reportDialog[open]::backdrop{display:none!important}
+ #reportDialog[open] .actions{display:none!important}
+ #reportDialog[open] .reportLine{break-inside:avoid}
+}

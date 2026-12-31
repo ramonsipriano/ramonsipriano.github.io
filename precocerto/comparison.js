@@ -1,5 +1,5 @@
 // Comparison uses recorded checkout prices, never shelf prices or the shopping list.
-import {line} from './money.js';
+import {line} from './money.js?v=7.3';
 const norm=v=>String(v??'').trim().replace(/\s+/g,' ').toLocaleLowerCase('pt-BR');
 export const marketKey=v=>norm(v);
 export const dayKey=date=>{const d=new Date(date);if(!Number.isFinite(+d))return '';return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};

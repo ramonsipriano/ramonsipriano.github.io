@@ -1,4 +1,4 @@
-import {line} from './money.js';
+import {line} from './money.js?v=7.3';
 export const SECTORS=['Mercearia','Hortifrúti','Padaria','Frios e laticínios','Açougue e aves','Congelados','Bebidas','Higiene pessoal','Limpeza','Pet','Utilidades domésticas','Outros'];
 const norm=s=>String(s||'').trim().replace(/\s+/g,' ').toLocaleLowerCase('pt-BR').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 export function sectorFor(name){
