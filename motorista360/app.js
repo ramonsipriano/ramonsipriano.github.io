@@ -1,3 +1,4 @@
+import {buildReport,reportPeriod,previousPeriod,reportCsv} from './report.js?v=6.3';
 import {renderOffer} from './offer-ui.js?v=6.2';
 import {createGuide} from './guide.js?v=portfolio5';
 import {METRICS,SHORTCUTS,defaultHome,sanitizeHome} from './dashboard.js?v=6';
@@ -5,7 +6,7 @@ import {weeklyStations,stationName,localDateKey} from './station-week.js?v=6';
 import {canQueryPlate,fipeBrands,fipeModels,fipeYears,fipeModel,fipePlate} from './fipe.js?v=6.1';
 import {newRecordId as id} from './ids.js';
 import {cost,autoDepreciation} from './cost.js';
-import {fuelRecommendation,budget,financing} from './planning.js?v=portfolio4';
+import {fuelRecommendation,budget,financing,fuelTarget,savingsSuggestion,simpleCash} from './planning.js?v=6.3';
 import {openDB,load,save,empty} from './db.js';
 import {n,positive,cents,brl,ride,close,tank} from './finance.js?v=portfolio1';
 import {csvCell,validate} from './backup.js?v=portfolio6';
@@ -267,6 +268,60 @@ function stationSummary(parent){
  };date.onchange=draw;draw();
 }
 function renderDetails(a){el('h2','Fechamento');const labels={total:'KM totais',professional:'KM profissionais',unpaid:'KM não remunerados',efficiency:'Eficiência (%)',hours:'Horas ativas',revenue:'Receita gerada',received:'Recebimentos',purchase:'Combustível comprado',expense:'Despesas avulsas (inclui alimentação e passe)',maintenance:'Manutenção paga',consumed:'Combustível consumido',provision:'Provisão manutenção',dep:'Depreciação',fixed:'Fixos rateados',operating:'Resultado operacional',economic:'Resultado econômico',cash:'Fluxo de caixa',interest:'Juros',principal:'Principal da prestação',personal:'Retiradas pessoais'};record('Data: '+new Date(a.end).toLocaleDateString('pt-BR'));record('Veículo: '+vehicle(a.vehicle).name);record('Hodômetro inicial: '+a.startKm+' | final: '+a.endKm);record('KM remunerados: '+a.paid);record('Combustível: '+(a.manualFuel==null?'Estimativa':'Valor manual de consumo'));for(const [k,v] of Object.entries(a.result))record(`${labels[k]||k}: ${['total','professional','unpaid','efficiency','hours'].includes(k)?(v===null?'Não disponível':Number(v).toLocaleString('pt-BR',{maximumFractionDigits:2})):brl(v)}`);if(a.result.professional)record('Custo econômico por KM: '+brl((a.result.revenue-a.result.economic)/a.result.professional));if(a.dailyGoal!=null)record('Meta: '+brl(a.dailyGoal)+' — '+(a.result.economic>=a.dailyGoal?'Atingida':'Não atingida'));el('p','________________________________');el('p','Assinatura do motorista');button('Voltar à jornada',goBack);button('Imprimir / PDF',()=>window.print());}
+
+function reportView(){
+ const fmt=(value,max=2)=>value===null?'Sem dados':Number(value).toLocaleString('pt-BR',{maximumFractionDigits:max});
+ const money=x=>x===null?'Sem dados':brl(x);
+ const dayText=x=>x?x.split('-').reverse().join('/'):'—';
+ const rangeText=f=>f.from||f.to?(f.from?dayText(f.from):'Sem início')+' a '+(f.to?dayText(f.to):'Sem fim'):'Todo o histórico';
+ el('p','Filtre os fechamentos por data e veículo. Os totais da interface, CSV e JSON utilizam os mesmos registros; impressão/PDF usa o mesmo recorte. Para teste, use apenas dados fictícios.');
+ const filters=el('div');filters.className='report-controls';
+ const quick=el('div',undefined,filters);quick.className='quick';
+ const fields=[{...field('from','Data inicial','date'),optional:true},{...field('to','Data final','date'),optional:true},field('vehicle','Veículo','text','',[['','Todos'],...opts(state.vehicles)]),field('group','Agrupar tendência por','text','day',[['day','Dia'],['week','Semana (segunda-feira)'],['month','Mês'],['year','Ano']])];
+ const filterForm=form('Período e veículo',fields,x=>showResults(x),'Aplicar filtros',filters);
+ const out=el('section');out.className='report-output';
+ for(const [option,label] of [['day','Hoje'],['week','Esta semana'],['month','Este mês'],['year','Este ano'],['all','Todo o histórico']]){
+  button(label,()=>{const period=reportPeriod(option);filterForm.elements.from.value=period.from;filterForm.elements.to.value=period.to;filterForm.elements.group.value=option==='all'?'month':option;showResults(Object.fromEntries(new FormData(filterForm)));formBaselines.set(filterForm,formValues(filterForm));},quick).classList.add('secondary');
+ }
+ function showResults(values){
+  const report=buildReport(state,values),t=report.totals;
+  out.replaceChildren();
+  el('h3','Relatório operacional',out);
+  el('p',rangeText(report.filters)+' • '+(state.vehicles.find(v=>v.id===report.filters.vehicle)?.name||'Todos os veículos')+' • '+t.count+' jornada(s) em '+t.days+' dia(s).',out);
+  if(!t.count){el('p','Nenhuma jornada encerrada neste recorte. Jornadas abertas não entram nos totais; amplie as datas ou altere o veículo.',out);return}
+  const actions=el('div',undefined,out);actions.className='report-controls quick';
+  button('Baixar CSV (abre no Excel)',()=>download('motorista360-relatorio.csv',reportCsv(report),'text/csv;charset=utf-8'),actions);
+  button('Baixar JSON do relatório',()=>download('motorista360-relatorio.json',JSON.stringify({format:'Motorista360-relatorio-v1',demonstracao:true,emitidoEm:now(),...report},null,2),'application/json'),actions).classList.add('secondary');
+  button('Imprimir / Salvar PDF',()=>window.print(),actions).classList.add('secondary');
+  const g=el('div',undefined,out);g.className='grid';
+  for(const [label,value] of [
+   ['Receita gerada',money(t.revenue)],['Recebido',money(t.received)],['Custos econômicos',money(t.economicCost)],
+   ['Resultado econômico estimado',money(t.economic)],['Caixa antes de retiradas pessoais',money(t.cashOperational)],['Caixa após retiradas pessoais',money(t.cash)],['KM rodados',fmt(t.total)],['KM profissionais',fmt(t.professional)],['KM remunerados',fmt(t.paid)],['KM não remunerados',fmt(t.unpaid)],['Eficiência operacional',t.efficiency===null?'Sem dados':fmt(t.efficiency)+'%'],['Horas ativas',fmt(t.hours)],['Custo econômico/KM',money(t.costPerKm)],['Resultado econômico/KM',money(t.economicPerKm)],['Receita/h',money(t.revenuePerHour)],['Resultado econômico/h',money(t.economicPerHour)]])metric(label,value,g);
+  el('p',report.method,out);
+  const prior=previousPeriod(report.filters.from,report.filters.to);
+  if(prior){
+   const past=buildReport(state,{...report.filters,...prior}).totals;
+   el('h3','Comparação com período anterior de mesma duração',out);
+   if(!past.count)el('p',rangeText(prior)+': sem registros para comparação.',out);
+   else{record(rangeText(prior)+' — '+past.count+' jornada(s)',out);record('Variação de receita gerada: '+brl(t.revenue-past.revenue),out);record('Variação de resultado econômico: '+brl(t.economic-past.economic),out);record('Variação de caixa: '+brl(t.cash-past.cash),out)}
+  }
+  el('h3','Evolução por '+({day:'dia',week:'semana',month:'mês',year:'ano'})[report.filters.group],out);
+  el('p','Somente períodos com registros. Valores negativos ficam identificados; as barras ilustram magnitude.',out);
+  const max=Math.max(1,...report.groups.flatMap(row=>[Math.abs(row.revenue),Math.abs(row.economic)]));
+  for(const row of report.groups){const section=el('article',undefined,out);section.className='report-trend';el('h4',row.period.length===10?dayText(row.period):row.period,section);
+   for(const [label,amount] of [['Receita',row.revenue],['Resultado econômico',row.economic]]){const barLabel=el('label',label+': '+brl(amount),section);const bar=el('progress',undefined,barLabel);bar.max=max;bar.value=Math.abs(amount);bar.setAttribute('aria-label',label+' '+brl(amount));if(amount<0)bar.className='negative';}
+  }
+  if(state.goals.length){el('h3','Metas no recorte (comparação manual)',out);el('p','O valor abaixo é apenas uma comparação do resultado econômico do filtro com a meta cadastrada, sem vincular automaticamente a meta a datas.',out);for(const goal of state.goals)record(goal.name+': '+brl(t.economic)+' de '+brl(goal.amount)+' — '+(t.economic>=goal.amount?'atingida':'faltam '+brl(goal.amount-t.economic)),out);}
+  el('h3','Fechamentos detalhados',out);
+  for(const row of report.rows){const entry=el('article',undefined,out);entry.className='report-detail';el('h4',dayText(row.day)+' • '+row.vehicle,entry);
+   for(const [label,value] of [['KM inicial',fmt(row.startKm)],['KM final',fmt(row.endKm)],['KM rodados',fmt(row.total)],['Faturamento',brl(row.revenue)],['Combustível consumido ('+row.fuelSource.toLowerCase()+')',brl(row.consumed)],['Alimentação (incluída em despesas)',brl(row.food)],['Manutenção provisionada',brl(row.provision)],['Fixos rateados',brl(row.fixed)],['Total de custos econômicos',brl(row.economicCost)],['Resultado econômico estimado',brl(row.economic)],['Fluxo de caixa registrado',brl(row.cash)]])record(label+': '+value,entry);
+   button('Fechamento completo',()=>navigate('Jornada',row.id),entry).classList.add('report-controls');
+  }
+  el('p','Emitido em '+new Date().toLocaleString('pt-BR')+' • Demonstração',out);
+  el('p','________________________________',out);el('p','Assinatura manual do motorista',out);
+ }
+ showResults({group:'day'});
+}
 function render(){main.replaceChildren();for(const b of $('nav').children)b.setAttribute('aria-current',String(b.textContent===page));if(detailId){const a=state.journeys.find(x=>x.id===detailId&&x.end);if(a){updateNav();renderDetails(a);return;}detailId=null;}updateNav();el('h2',page);switch(page){
 case 'Início':homeView();break;
 case 'Veículos':renderVehicleForm();break;
@@ -278,7 +333,7 @@ case 'Abastecimentos':{button('Comparar combustíveis',()=>navigate('Combustíve
 case 'Manutenções':if(state.vehicles.length)listForm('maintenance','Registrar serviço',[field('vehicle','Veículo','text',state.vehicles[0].id,opts(state.vehicles)),field('name','Serviço','text'),field('odometer','Hodômetro'),field('interval','Intervalo recomendado KM'),field('amount','Valor R$')],x=>({...x,odometer:n(x.odometer),interval:positive(x.interval),amount:cents(n(x.amount))}),r=>`${r.name} — próximo KM ${r.odometer+r.interval} — ${brl(r.amount)}`);else el('p','Cadastre veículo.');break;
 case 'Metas':listForm('goals','Meta financeira',[field('name','Objetivo','text'),field('amount','Valor R$'),field('days','Dias planejados')],x=>({...x,amount:cents(n(x.amount)),days:positive(x.days)}),r=>`${r.name}: ${brl(r.amount)} — ${brl(r.amount/r.days)}/dia`);break;
 case 'Reservas':listForm('reserves','Reserva (saldo informado, não despesa)',[field('name','Objetivo','text'),field('amount','Saldo R$'),field('target','Alvo R$')],x=>({...x,amount:cents(n(x.amount)),target:cents(n(x.target))}),r=>`${r.name}: ${brl(r.amount)} de ${brl(r.target)}`);break;
-case 'Relatórios':button('CSV de fechamentos',()=>{const keys=['Data','KM inicial','KM final','KM profissionais','KM remunerados','Horas ativas','Receita','Combustível consumido','Manutenção provisionada','Fixos','Despesas avulsas','Depreciação','Juros','Custos econômicos','Resultado econômico','Caixa'];const rows=state.journeys.filter(j=>j.end).map(j=>[j.end,j.startKm,j.endKm,j.result.professional,j.paid,j.result.hours,j.result.revenue/100,j.result.consumed/100,j.result.provision/100,j.result.fixed/100,j.result.expense/100,j.result.dep/100,j.result.interest/100,(j.result.revenue-j.result.economic)/100,j.result.economic/100,j.result.cash/100]);download('fechamentos.csv',[keys,...rows].map(r=>r.map(csvCell).join(';')).join('\r\n'),'text/csv;charset=utf-8')});button('Imprimir / PDF',()=>window.print());for(const j of state.journeys.filter(j=>j.end))record(`${j.end.slice(0,10)} — receita ${brl(j.result.revenue)} — econômico ${brl(j.result.economic)} — caixa ${brl(j.result.cash)}`);break;
+case 'Relatórios':reportView();break;
 case 'Backup':{
  const password=(label,newPassword=false)=>{
   const wrap=el('label',label),e=el('input',undefined,wrap);
@@ -368,10 +423,14 @@ case 'Combustíveis':{
  f.addEventListener('submit',()=>document.getElementById('fuelResult')?.remove(),true);
  break;}
 case 'Planejamento':{
-const result=(title,rows)=>{document.getElementById('planningResult')?.remove();const d=el('section');d.id='planningResult';el('h3',title,d);for(const [k,v] of rows)record(`${k}: ${v}`,d)};
+const result=(title,rows)=>{document.getElementById('planningResult')?.remove();const d=el('section');d.id='planningResult';el('h3',title,d);for(const [k,v] of rows)record(`${k}: ${v}`,d);d.setAttribute('tabindex','-1');d.focus();};
 button('Comparar gasolina e etanol',()=>navigate('Combustíveis'));
 form('Faturamento necessário — não repita compromissos',[field('fixed','Fixos mensais R$','number','0'),field('variable','Variáveis R$/km','number','0'),field('km','KM mensais'),field('obligations','Obrigações adicionais R$','number','0'),field('withdrawal','Retirada pessoal R$','number','0'),field('reserve','Reserva adicional R$','number','0'),field('days','Dias trabalhados'),field('hours','Horas por dia')],x=>{const r=budget(x);result('Necessidade de caixa estimada',Object.entries(r).map(([k,v])=>[({total:'Mensal',daily:'Diária',hourly:'Por hora',perKm:'Por km'})[k],brl(v)]))},'Simular');
-form('Simular financiamento de parcelas iguais',[field('count','Total de parcelas'),field('paid','Parcelas pagas','number','0'),field('installment','Parcela R$'),field('down','Entrada R$','number','0'),field('days','Dias trabalhados por mês')],x=>{const r=financing(x);result('Projeção (não é saldo devedor contratual)',[['Restantes',r.remaining],['Desembolso projetado',brl(r.projection)],['Desembolso anterior estimado',brl(r.paid)],['Meta diária',brl(r.daily)]])},'Simular');break}
+form('Simular financiamento de parcelas iguais',[field('count','Total de parcelas'),field('paid','Parcelas pagas','number','0'),field('installment','Parcela R$'),field('down','Entrada R$','number','0'),field('days','Dias trabalhados por mês')],x=>{const r=financing(x);result('Projeção (não é saldo devedor contratual)',[['Restantes',r.remaining],['Desembolso projetado',brl(r.projection)],['Desembolso anterior estimado',brl(r.paid)],['Meta diária',brl(r.daily)]])},'Simular');
+form('Percentual máximo de combustível',[field('spent','Combustível consumido (R$)'),field('maxPercent','Percentual máximo (%)','number','25'),field('revenue','Receita gerada (R$)','number','0')],x=>{const z=fuelTarget(x.spent,x.maxPercent,x.revenue);result('Meta estimada de combustível',[['Faturamento mínimo',brl(z.minimum)],['Faturamento adicional necessário',brl(z.additional)],['Percentual atual',z.actual===null?'Sem receita':z.actual.toFixed(2)+'%']])},'Simular combustível');
+form('Sugestão de reserva sobre recebimento',[field('received','Valor líquido efetivamente recebido R$'),field('percent','Percentual desejado (%)','number','20')],x=>{const z=savingsSuggestion(x.received,x.percent);result('Reserva sugerida (sem movimentação)',[['Recebido',brl(z.amount)],['Reserva',brl(z.reserved)],['Disponível',brl(z.remaining)]])},'Simular reserva');
+form('Caixa diário simplificado — valores pagos',[field('received','Faturamento efetivamente recebido R$'),field('purchase','Combustível comprado R$','number','0'),field('food','Alimentação paga R$','number','0'),field('pass','Passe pago R$','number','0'),field('other','Outros pagamentos R$','number','0'),field('km','Distância profissional KM','number','0')],x=>{const z=simpleCash(x);result('Resultado de caixa simplificado (não é lucro econômico)',[['Recebido',brl(z.gross)],['Custos considerados',brl(z.spent)],['Caixa após pagamentos',brl(z.net)],['Caixa por KM',z.netPerKm===null?'Sem dados':brl(z.netPerKm)]])},'Simular caixa');
+break}
 case 'Privacidade':legalPage();break;
 }}
 async function init(){db=await openDB();state=await load(db);validate(state);for(const name of ['Início','Jornada','Calculadora','Combustíveis','Financeiro','Veículos','Plataformas','Abastecimentos','Manutenções','Metas','Reservas','Relatórios','Custo por KM','Planejamento','Backup','Privacidade'])button(name,()=>navigate(name),$('nav'));initMenu();$('theme').onclick=()=>{document.body.classList.toggle('light');demoStorage.setItem('theme',document.body.classList.contains('light')?'light':'dark')};document.body.classList.toggle('light',demoStorage.getItem('theme')==='light');const connection=()=>$('connection').textContent=navigator.onLine?'Online':'Offline';window.addEventListener('online',connection);window.addEventListener('offline',connection);connection();render();if(!isSecureContext)$('offlineReady').textContent='Offline indisponível neste endereço HTTP';if('serviceWorker'in navigator){navigator.serviceWorker.register('./sw.js').then(reg=>{const update=()=>{if(reg.waiting&&!$('update')){const b=button('Atualizar aplicativo',()=>{reg.waiting?.postMessage('ACTIVATE')},document.querySelector('header'));b.id='update'}};update();reg.addEventListener('updatefound',()=>reg.installing?.addEventListener('statechange',update));navigator.serviceWorker.addEventListener('controllerchange',()=>{if($('update'))location.reload()});navigator.serviceWorker.ready.then(()=>$('offlineReady').textContent='Cache offline preparado')}).catch(e=>status('Offline indisponível: '+e.message,true))}}bootLegal();

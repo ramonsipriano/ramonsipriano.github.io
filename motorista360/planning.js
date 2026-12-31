@@ -17,3 +17,23 @@ export function fuelRecommendation({a,b,c,d,km}){
 }
 export function budget(x){const km=positive(x.km),days=positive(x.days),hours=positive(x.hours);const total=cents(n(x.fixed)+n(x.variable)*km+n(x.obligations)+n(x.withdrawal)+n(x.reserve));return {total,daily:total/days,hourly:total/days/hours,perKm:total/km}}
 export function financing(x){const count=positive(x.count),paid=n(x.paid);if(!Number.isInteger(count)||!Number.isInteger(paid)||paid>count)throw Error('Quantidade de parcelas inválida');return {remaining:count-paid,projection:cents(n(x.installment))*(count-paid),paid:cents(n(x.installment))*paid+cents(n(x.down)),daily:cents(n(x.installment))/positive(x.days)}}
+
+// Simuladores: não contabilizam nem movimentam valores.
+export function fuelTarget(spent,maxPercent,revenue){
+ const p=positive(maxPercent);
+ if(p>100)throw Error('Percentual deve estar entre 0 e 100.');
+ const cost=cents(n(spent)),gross=cents(n(revenue));
+ const minimum=Math.ceil(cost*100/p);
+ if(!Number.isSafeInteger(minimum))throw Error('Meta fora dos limites.');
+ return {cost,gross,minimum,actual:gross?cost/gross*100:null,additional:Math.max(0,minimum-gross)};
+}
+export function savingsSuggestion(received,percent){
+ const p=n(percent);if(p>100)throw Error('Percentual deve estar entre 0 e 100.');
+ const amount=cents(n(received)),reserved=Math.round(amount*p/100);
+ return {amount,reserved,remaining:amount-reserved};
+}
+export function simpleCash({received,purchase,food,pass,other,km}){
+ const gross=cents(n(received)),spent=[purchase,food,pass,other].reduce((r,v)=>r+cents(n(v)),0);
+ const distance=n(km);
+ return {gross,spent,net:gross-spent,netPerKm:distance?(gross-spent)/distance:null};
+}
