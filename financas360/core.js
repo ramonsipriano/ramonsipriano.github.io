@@ -16,7 +16,7 @@ const sum=(list,f=x=>x)=>list.reduce((a,x)=>a+f(x),0);
 export function addDays(d,n){const x=new Date(date(d)+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
 export function addMonths(d,n){const x=new Date(date(d)+'T12:00:00Z'),day=x.getUTCDate();x.setUTCDate(1);x.setUTCMonth(x.getUTCMonth()+n);const last=new Date(Date.UTC(x.getUTCFullYear(),x.getUTCMonth()+1,0)).getUTCDate();x.setUTCDate(Math.min(day,last));return x.toISOString().slice(0,10)}
 export const reserveFor=(c,p=20)=>Math.floor((amt(c,true)*int(p,0,100)+50)/100);
-export const blank=()=>({schema:VERSION,log:[],consent:null,rate:20,accounts:[{id:'carteira',name:'Carteira',type:'Dinheiro',opening:0}],bills:[],events:[],cards:[],debts:[],goals:[],budgets:[],assets:[],categories:[...CATEGORIES],settings:{alertDays:7},audits:[],imports:[]});
+export const blank=()=>({schema:VERSION,log:[],consent:null,rate:20,accounts:[{id:'carteira',name:'Carteira',type:'Dinheiro',opening:0}],bills:[],events:[],cards:[],debts:[],goals:[],budgets:[],assets:[],categories:[...CATEGORIES],settings:{alertDays:7},audits:[],imports:[],closures:[]});
 const moved=(s,k)=>sum(s.events,e=>e.account===k?e.cash:0)+sum(s.events,e=>e.dest===k?e.amount:0);
 export const balance=(s,k)=>need(s.accounts,k).opening+moved(s,k);
 export const totalCash=s=>sum(s.accounts,a=>balance(s,a.id));
@@ -94,6 +94,19 @@ export function apply(s,cmd,internal=false){
  case 'asset':n.assets.push({id:cmd.id,name:txt(a.name),value:amt(a.value,true),type:txt(a.assetType,60)});break;
  case 'updateAsset':need(n.assets,a.asset).value=amt(a.value,true);break;
  case 'rate':if(a.confirm!==true)throw Error('Confirmação obrigatória.');n.rate=int(a.rate,0,100);break;
+ case 'closeMonth':{
+   if(a.confirm!==true)throw Error('Confirme o fechamento do mês.');
+   const m=monthSummary(n,a.month);
+   if(m.end>cmd.date)throw Error('O mês ainda não terminou.');
+   if(activeClosure(n,a.month))throw Error('Reabra o fechamento existente antes de criar outra versão.');
+   if(a.expected!==JSON.stringify(m))throw Error('O resumo mudou. Confira os valores novamente antes de fechar.');
+   n.closures.push({id:cmd.id,month:a.month,date:cmd.date,version:n.closures.filter(x=>x.month===a.month).length+1,notes:opt(a.notes||''),summary:m,wealthAtRegistration:{net:metrics(n).net,assets:metrics(n).assets,debts:metrics(n).debts,cards:metrics(n).cards},reopened:null});break;
+ }
+ case 'reopenMonth':{
+   if(a.confirm!==true)throw Error('Confirme a reabertura.');
+   const c=activeClosure(n,a.month);if(!c||c.id!==a.closure)throw Error('Fechamento não encontrado ou já reaberto.');
+   c.reopened={date:cmd.date,id:cmd.id,notes:opt(a.notes||'')};break;
+ }
  case 'alerts':n.settings.alertDays=int(a.days,1,15);if(![1,3,5,7,15].includes(a.days))throw Error('Antecedência inválida.');break;
  default:throw Error('Operação desconhecida.');
  }
@@ -125,3 +138,50 @@ export function simulateDebts(s,extra,method){amt(extra,true);if(!['avalanche','
  }
  return {months:debts.some(d=>d.balance>0)?null:elapsed,interest,total};
 }
+
+// V1.3.0 — local monthly review, no new monetary entries. Amounts are integer centavos.
+// Account opening balances join the ledger on account registration date, not silently as income.
+export function monthSummary(s,month=today().slice(0,7)){
+ if(typeof month!=='string'||!/^\d{4}-(0[1-9]|1[0-2])$/.test(month)||month<'1000-01'||month>'9998-12')throw Error('Mês inválido.');
+ const start=month+'-01',end=addDays(addMonths(start,1),-1);
+ const byOriginal=new Map(s.events.map(e=>[e.id,e]));
+ const type=e=>e.kind==='reverse'?byOriginal.get(e.original)?.kind:e.kind;
+ const sign=e=>e.kind==='reverse'?-1:1;
+ const period=s.events.filter(e=>e.date>=start&&e.date<=end);
+ const revenue=sum(period,e=>type(e)==='income'?sign(e)*e.amount:0);
+ const expenses=sum(period,e=>['expense','debtpay'].includes(type(e))?sign(e)*e.amount:0);
+ const autoReserve=sum(period,e=>type(e)==='income'?e.reserve:0);
+ const manualReserve=sum(period,e=>['save','withdraw'].includes(e.kind)?e.reserve:0);
+ const openingEntries=s.log.filter(c=>c.type==='account');
+ const openingBefore=sum(openingEntries.filter(c=>c.date<start),c=>c.data.opening);
+ const openingAdded=sum(openingEntries.filter(c=>c.date>=start&&c.date<=end),c=>c.data.opening);
+ const cash=e=>e.kind==='transfer'?0:e.cash;
+ const initial=openingBefore+sum(s.events.filter(e=>e.date<start),cash);
+ const final=initial+openingAdded+sum(period,cash);
+ const reserveInitial=sum(s.events.filter(e=>e.date<start),e=>e.reserve),reserveFinal=reserveInitial+sum(period,e=>e.reserve);
+ const incomePending=sum(s.bills.filter(b=>b.type==='income'&&b.due.startsWith(month)),b=>remaining(s,b));
+ const outgoingPending=sum(s.bills.filter(b=>b.type!=='income'&&b.due.startsWith(month)),b=>remaining(s,b));
+ const dueEarlierIn=sum(s.bills.filter(b=>b.type==='income'&&b.due<start),b=>remaining(s,b));
+ const dueEarlierOut=sum(s.bills.filter(b=>b.type!=='income'&&b.due<start),b=>remaining(s,b));
+ const loans=sum(period.filter(e=>e.kind==='loan'),e=>e.amount);
+ const adjustments=sum(period.filter(e=>e.kind==='reconcile'),e=>e.cash);
+ const transferred=sum(period.filter(e=>e.kind==='transfer'),e=>e.amount);
+ const debtPay=sum(period.filter(e=>type(e)==='debtpay'),e=>sign(e)*e.amount);
+ const debtPrincipal=sum(period.filter(e=>type(e)==='debtpay'),e=>sign(e)*e.principal);
+ const categories=new Map();
+ for(const e of period){if(!['expense','debtpay'].includes(type(e)))continue;
+  categories.set(e.category,(categories.get(e.category)||0)+sign(e)*e.amount)}
+ return {month,start,end,revenue,expenses,result:revenue-expenses,originFree:initial-Math.max(0,reserveInitial),initial,openingAdded,final,freeFinal:final-Math.max(0,reserveFinal),
+ autoReserve,manualReserve,reserveInitial,reserveFinal,incomePending,outgoingPending,dueEarlierIn,dueEarlierOut,loans,adjustments,transferred,debtPay,debtPrincipal,
+ categories:[...categories].filter(([,n])=>n!==0).sort(([a],[b])=>a<b?-1:a>b?1:0)};
+}
+export function compareMonths(s,month=today().slice(0,7)){
+ const current=monthSummary(s,month),previous=monthSummary(s,addMonths(current.start,-1).slice(0,7));
+ const diff=(now,before)=>({now,before,delta:now-before,percent:before===0?null:((now-before)/Math.abs(before))*100});
+ const keys=['revenue','expenses','result','autoReserve','reserveFinal','freeFinal','debtPay'];
+ const fields=Object.fromEntries(keys.map(k=>[k,diff(current[k],previous[k])]));
+ const p=new Map(previous.categories),c=new Map(current.categories);
+ const categories=[...new Set([...p.keys(),...c.keys()])].sort((a,b)=>a<b?-1:a>b?1:0).map(name=>({name,...diff(c.get(name)||0,p.get(name)||0)}));
+ return {current,previous,fields,categories};
+}
+export function activeClosure(s,month){return (s.closures||[]).findLast(x=>x.month===month&&!x.reopened)||null;}

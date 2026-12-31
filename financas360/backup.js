@@ -1,4 +1,4 @@
-import {replay,TERMS} from './core.js?v=111';
+import {replay,TERMS} from './core.js?v=130';
 const FORMAT='Financas360.backup',VERSION=1,ITER=600000,LIMIT=5000000,enc=new TextEncoder(),dec=new TextDecoder(),aad=enc.encode(FORMAT+':'+VERSION);
 function b64(bytes){let s='';for(let i=0;i<bytes.length;i+=16384)s+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(s)}
 function from64(s,len,max=len){if(typeof s!=='string'||s.length>4*Math.ceil(max/3)||!/^[A-Za-z0-9+/]+={0,2}$/.test(s))throw Error('Backup inválido.');const x=Uint8Array.from(atob(s),c=>c.charCodeAt(0));if(x.length<len||x.length>max)throw Error('Backup inválido.');return x}

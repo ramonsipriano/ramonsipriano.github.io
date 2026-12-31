@@ -1,4 +1,4 @@
-import {today,addDays,addMonths,metrics,available,remaining,reserveFor,debtBalance,spending} from './core.js?v=111';
+import {today,addDays,addMonths,metrics,available,remaining,reserveFor,debtBalance,spending} from './core.js?v=130';
 const sum=(a,f)=>a.reduce((n,x)=>n+f(x),0);
 export function allocationPlan(s,month=today().slice(0,7)){
  const m=metrics(s,month),rate=s.rate,needPct=Math.min(50,100-rate),wantPct=100-needPct-rate,ev=s.events.filter(e=>e.date.startsWith(month));const expenseKinds=['expense','debtpay'];
