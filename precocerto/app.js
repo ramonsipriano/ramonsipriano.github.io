@@ -362,7 +362,7 @@ async function prepareOffline(){
    if(!("serviceWorker"in navigator)||!("caches"in window)||!isSecureContext)throw Error();
    await navigator.serviceWorker.register("sw.js");
    const active=await navigator.serviceWorker.ready;
-   const cache=await caches.open("precocerto-portfolio-v7.6-"+active.scope);
+   const cache=await caches.open("precocerto-portfolio-v0.1-r1-"+active.scope);
    const requests=await cache.keys();
    const names=requests.map(r=>new URL(r.url).pathname.split("/").pop());
    const ready=["index.html","app.js","scanner.js","label-reader.js","shopping.js","backup.js","history-report.js","price-input.js","worker.min.js","tesseract-core-lstm.wasm.js","eng.traineddata.gz","storage.js","zxing-browser.min.js"].every(n=>names.includes(n));

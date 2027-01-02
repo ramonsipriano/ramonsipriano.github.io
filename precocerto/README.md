@@ -93,3 +93,7 @@ Atualização incremental da V7.2, sem substituir os dados ou exigir novo cadast
 - No campo de preço unitário do mercado, digite apenas os números. Exemplo: 9 → 0,09; 92 → 0,92; 922 → 9,22; 9223 → 92,23. A vírgula permanece antes dos dois últimos dígitos. O total é atualizado a cada dígito.
 - Ao editar um preço existente, o primeiro dígito inicia um novo valor; tocar sem digitar não altera o registro. Backspace remove o último dígito; selecionar tudo e apagar volta a sem preço. Colar valor já formatado, como 6,29, conserva esse valor.
 - O controle de quantidade compacto e o recolhimento individual da V7.5 continuam; nenhum dado existente é apagado. A máscara se aplica ao preço unitário no mercado, não à previsão em casa ou conferência no caixa.
+
+## V0.1 — versão pública (02/01/2027)
+
+Nome público escolhido pelo responsável: V0.1. É a continuação da revisão técnica V7.6, com todas as melhorias já realizadas (centavos automáticos, controles compactos e histórico). Não é retorno ao código antigo. A identificação única de cache V0.1-r1 evita reutilização da página anterior; as chaves dos dados, os aceites e os backups permanecem compatíveis.
