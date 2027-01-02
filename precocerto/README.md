@@ -82,3 +82,9 @@ Atualização incremental da V7.2, sem substituir os dados ou exigir novo cadast
 - Cada produto inicia recolhido, pode ser aberto/recolhido individualmente com +/−. Nome e seleção ficam visíveis; os valores, setas e leitor reaparecem ao expandir.
 - Preço unitário aceita vírgula ou ponto, mostra duas casas decimais e começa em 0,00 (sem registrar preço enquanto não editado). Ao começar a escrever no início, substitui o preço anterior. Ex.: 2 → 2,00; 2,2 → 2,20; 2,29 → 2,29. Selecione e apague para remover o preço.
 - Totais, estado do carrinho, valores previstos e histórico continuam locais. A atualização do cache não limpa dados.
+
+## V7.5 — quantidade compacta (02/01/2027)
+
+- No mercado, o controle de quantidade agora é horizontal: − [quantidade] +. Continua digitável e aceita frações. Os botões mantêm a mesma lógica de incremento/decremento por unidade, kg e litro.
+- As duas colunas priorizam o preço unitário; em telas muito estreitas, os campos empilham para evitar cortes. Os controles individuais de expansão, a máscara monetária V7.4, a câmera, os totais e os dados locais são preservados.
+- Cache V7.5 e instruções do guia rápido atualizados.
