@@ -88,3 +88,8 @@ Atualização incremental da V7.2, sem substituir os dados ou exigir novo cadast
 - No mercado, o controle de quantidade agora é horizontal: − [quantidade] +. Continua digitável e aceita frações. Os botões mantêm a mesma lógica de incremento/decremento por unidade, kg e litro.
 - As duas colunas priorizam o preço unitário; em telas muito estreitas, os campos empilham para evitar cortes. Os controles individuais de expansão, a máscara monetária V7.4, a câmera, os totais e os dados locais são preservados.
 - Cache V7.5 e instruções do guia rápido atualizados.
+
+## V7.6 — centavos automáticos (02/01/2027)
+- No campo de preço unitário do mercado, digite apenas os números. Exemplo: 9 → 0,09; 92 → 0,92; 922 → 9,22; 9223 → 92,23. A vírgula permanece antes dos dois últimos dígitos. O total é atualizado a cada dígito.
+- Ao editar um preço existente, o primeiro dígito inicia um novo valor; tocar sem digitar não altera o registro. Backspace remove o último dígito; selecionar tudo e apagar volta a sem preço. Colar valor já formatado, como 6,29, conserva esse valor.
+- O controle de quantidade compacto e o recolhimento individual da V7.5 continuam; nenhum dado existente é apagado. A máscara se aplica ao preço unitário no mercado, não à previsão em casa ou conferência no caixa.

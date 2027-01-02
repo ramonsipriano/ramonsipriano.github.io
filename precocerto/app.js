@@ -1,10 +1,10 @@
 import {DATA,accepted,accept,load as readState,save as writeState,record} from './storage.js?v=7.3';
 import {line} from './money.js?v=7.3';
-import {displayPrice,parseMoneyDraft,editMoney,priceDraftDisplay} from './price-input.js?v=7.4';
+import {displayPrice,rawPrice,parseMoneyDraft,editMoney,priceDraftDisplay} from './price-input.js?v=7.6';
 import {openScanner} from './scanner.js?v=6';
 import {lookupProduct} from './scan-utils.js?v=6';
 import {marketKey,marketOptions,dayKey,periodPurchases,comparePurchases} from './comparison.js?v=7.3';
-import {createGuide} from './guide.js?v=7.5';
+import {createGuide} from './guide.js?v=7.6';
 import {comparisonMarkup} from './comparison-view.js?v=7';
 import {SECTORS,sectorFor,migrateState,plannedItem,activeSectors,adjustQuantity,validQuantity,addSector,basket,finishPurchase,reusePurchase,fictionalItems,paidPrice,hasPrice} from "./shopping.js?v=7.3";
 import {assertBackupState,makeBackup,decodeBackup,summary,replaceWithRecovery,getRecovery,keepUpgradeRecovery,MAX_BYTES} from './backup.js?v=7.3';
@@ -60,7 +60,7 @@ function renderMarket(){
  refreshMarketTotals();$('#marketEmpty').classList.toggle('hidden',!!state.items.length);
  sectorGroups($('#marketItems'),'market',i=>{const expanded=expandedProducts.has(productKey(i.id));return `<article class="item marketItem ${i.checked?'checked':''}"><div class="marketProduct"><label><input type="checkbox" data-check="${esc(i.id)}" ${i.checked?'checked':''}><span>${esc(i.name)}</span></label><span class="priceBadge ${hasPrice(i.market)?'':'unpriced'}" ${expanded?'':'hidden'}>${priceText(i.market)}${hasPrice(i.market)?' / '+esc(i.unit||'un'):''}</span><button type="button" class="marketToggle" data-toggle-product="${esc(i.id)}" aria-expanded="${expanded}" aria-controls="market-details-${esc(i.id)}" aria-label="${expanded?'Recolher':'Expandir'} ${esc(i.name)}">${expanded?'−':'+'}</button></div>
  <div class="marketDetails" id="market-details-${esc(i.id)}" ${expanded?'':'hidden'}><div class="marketPrimary"><div class="qtyEditor"><label for="qty-${esc(i.id)}">Quantidade</label><div class="qtyStepper"><button type="button" data-step="-1" data-product="${esc(i.id)}" aria-label="Diminuir quantidade de ${esc(i.name)}">−</button><input id="qty-${esc(i.id)}" aria-label="Quantidade de ${esc(i.name)}" data-id="${esc(i.id)}" data-field="qty" type="number" inputmode="decimal" min="0.001" step="0.001" max="100000" value="${i.qty}"><button type="button" data-step="1" data-product="${esc(i.id)}" aria-label="Aumentar quantidade de ${esc(i.name)}">+</button></div><select aria-label="Unidade de ${esc(i.name)}" data-id="${esc(i.id)}" data-field="unit"><option value="un" ${(i.unit||'un')==='un'?'selected':''}>Unidade / pacote</option><option value="kg" ${i.unit==='kg'?'selected':''}>kg</option><option value="L" ${i.unit==='L'?'selected':''}>Litro</option></select></div>
- <label class="priceEditor">Preço unitário (opcional)<input aria-label="Preço de ${esc(i.name)}" data-id="${esc(i.id)}" data-field="market" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${displayPrice(i.market)}">${hasPrice(i.expected)?'<span class="meta">Previsto: '+esc(money(i.expected))+'</span>':''}<span class="meta itemSubtotal">${hasPrice(i.market)?'Subtotal: '+money(line(i.qty,i.market)/100):'Subtotal: —'}</span></label></div>
+ <label class="priceEditor">Preço unitário (opcional)<input title="Digite apenas os números; os centavos são automáticos." aria-label="Preço de ${esc(i.name)}" data-id="${esc(i.id)}" data-field="market" type="text" inputmode="numeric" autocomplete="off" placeholder="0,00" value="${displayPrice(i.market)}">${hasPrice(i.expected)?'<span class="meta">Previsto: '+esc(money(i.expected))+'</span>':''}<span class="meta itemSubtotal">${hasPrice(i.market)?'Subtotal: '+money(line(i.qty,i.market)/100):'Subtotal: —'}</span></label></div>
  <div class="actions marketItemActions"><button type="button" data-scan-price="price" data-product="${esc(i.id)}">🏷️ Preço</button><button type="button" data-scan-price="label" data-product="${esc(i.id)}">📷 Etiqueta</button><details class="itemMenu"><summary aria-label="Opções de ${esc(i.name)}">⋮</summary><div class="actions"><button type="button" data-edit="${esc(i.id)}">Editar</button><button class="danger" type="button" data-del="${esc(i.id)}">Excluir</button></div></details></div></div></article>`});
 }
 let reportIndex=null;
@@ -217,18 +217,18 @@ function applyMarketDraft(x,i,parsed){
 }
 function priceItem(x){return x.dataset.field==='market'?state.items.find(i=>i.id===x.dataset.id):null}
 function beginPrice(x,i){
- const session={raw:hasPrice(i.market)?displayPrice(i.market):'',pristine:true,left:true};priceSessions.set(x,session);
- x.setSelectionRange?.(0,0);return session;
+ const session={raw:rawPrice(i.market),pristine:true,initialClick:true};priceSessions.set(x,session);
+ const end=displayPrice(i.market).length;x.setSelectionRange?.(end,end);return session;
 }
 function applyDraftEdit(x,i,session,result){
  if(!result)return;
  if(!applyMarketDraft(x,i,result))return;
- session.raw=result.raw;session.pristine=false;session.left=false;
+ session.raw=result.raw;session.pristine=false;session.initialClick=false;
  x.value=priceDraftDisplay(result.raw);x.setSelectionRange?.(result.caret,result.caret);
 }
 const marketRoot=$('#marketItems');
 marketRoot.addEventListener('focusin',e=>{const x=e.target,i=priceItem(x);if(i)beginPrice(x,i)});
-marketRoot.addEventListener('click',e=>{const x=e.target,i=priceItem(x);if(i){const session=priceSessions.get(x);if(session?.left){session.left=false;x.setSelectionRange?.(0,0)}}});
+marketRoot.addEventListener('click',e=>{const x=e.target,i=priceItem(x);if(i){const session=priceSessions.get(x);if(session?.initialClick){session.initialClick=false;const end=x.value.length;x.setSelectionRange?.(end,end)}}});
 marketRoot.addEventListener('beforeinput',e=>{
  const x=e.target,i=priceItem(x);if(!i||!e.cancelable||e.isComposing)return;
  const type=e.inputType||'';if(!['deleteContentBackward','deleteContentForward','deleteByCut','insertText','insertReplacementText','insertFromPaste','insertFromDrop'].includes(type)||type.startsWith('insert')&&e.data==null)return;
@@ -242,9 +242,12 @@ marketRoot.addEventListener('paste',e=>{
 });
 marketRoot.addEventListener('input',e=>{
  const x=e.target,i=priceItem(x);if(!i||e.isComposing)return;
- const session=priceSessions.get(x)||beginPrice(x,i),result=parseMoneyDraft(x.value);
- if(!result){x.value=priceDraftDisplay(session.raw);return;}
- applyDraftEdit(x,i,session,{...result,caret:Math.min(x.selectionStart??result.raw.length,result.raw.length)});
+ const session=priceSessions.get(x)||beginPrice(x,i);
+ // Alguns teclados Android entregam input não cancelável. Use o dígito fornecido pelo evento
+ // em vez de reinterpretar o texto já formatado.
+ const type=e.inputType||'',result=type.startsWith('delete')?editMoney(session.raw,0,x.value===''?priceDraftDisplay(session.raw).length:0,type,'',session.pristine):type.startsWith('insert')&&e.data!=null?editMoney(session.raw,0,0,type,e.data,session.pristine):parseMoneyDraft(x.value);
+ if(!result){x.value=priceDraftDisplay(session.raw);x.setSelectionRange?.(x.value.length,x.value.length);return;}
+ applyDraftEdit(x,i,session,result);
 });
 marketRoot.addEventListener('focusout',e=>{
  const x=e.target,i=priceItem(x);if(i){x.value=displayPrice(i.market);priceSessions.delete(x)}
@@ -359,7 +362,7 @@ async function prepareOffline(){
    if(!("serviceWorker"in navigator)||!("caches"in window)||!isSecureContext)throw Error();
    await navigator.serviceWorker.register("sw.js");
    const active=await navigator.serviceWorker.ready;
-   const cache=await caches.open("precocerto-portfolio-v7.5-"+active.scope);
+   const cache=await caches.open("precocerto-portfolio-v7.6-"+active.scope);
    const requests=await cache.keys();
    const names=requests.map(r=>new URL(r.url).pathname.split("/").pop());
    const ready=["index.html","app.js","scanner.js","label-reader.js","shopping.js","backup.js","history-report.js","price-input.js","worker.min.js","tesseract-core-lstm.wasm.js","eng.traineddata.gz","storage.js","zxing-browser.min.js"].every(n=>names.includes(n));
