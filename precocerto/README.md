@@ -76,3 +76,9 @@ Atualização incremental da V7.2, sem substituir os dados ou exigir novo cadast
 - **Backup e recuperação**: exportação integral JSON envelope versionado, data e SHA-256 do conteúdo (integridade, não autenticação ou criptografia). Backups antigos compatíveis são aceitos após validação e aviso. Revisão mostra contagens antes de substituir; dados inválidos, duplicidades e totais históricos divergentes são rejeitados. Cópia local anterior permanece disponível para recuperar, inclusive antes da primeira atualização V7.3 quando houver espaço. Se a cópia automática não couber, a restauração não substitui dados. Guarde arquivos fora do navegador.
 - Dados e OCR permanecem locais. A cópia anterior usa armazenamento do navegador, não impede perda por exclusão total no navegador. Não há nuvem/sincronização familiar, OCR de NF-e, emissão fiscal nem recuperação automática de dinheiro. Leituras reais da câmera e impressão PDF física dependem do navegador/aparelho.
 - O service worker usa cache V7.3 e inclui os módulos novos. Atualizações não removem os dados e aceites. O fluxo compacto V7.2, setores ativos, preços/quantidades opcionais em casa, setas no mercado e opções avançadas recolhidas permanecem.
+
+## V7.4 — edição compacta no mercado (02/01/2027)
+
+- Cada produto inicia recolhido, pode ser aberto/recolhido individualmente com +/−. Nome e seleção ficam visíveis; os valores, setas e leitor reaparecem ao expandir.
+- Preço unitário aceita vírgula ou ponto, mostra duas casas decimais e começa em 0,00 (sem registrar preço enquanto não editado). Ao começar a escrever no início, substitui o preço anterior. Ex.: 2 → 2,00; 2,2 → 2,20; 2,29 → 2,29. Selecione e apague para remover o preço.
+- Totais, estado do carrinho, valores previstos e histórico continuam locais. A atualização do cache não limpa dados.

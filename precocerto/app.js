@@ -1,5 +1,6 @@
 import {DATA,accepted,accept,load as readState,save as writeState,record} from './storage.js?v=7.3';
 import {line} from './money.js?v=7.3';
+import {displayPrice,parseMoneyDraft,editMoney,priceDraftDisplay} from './price-input.js?v=7.4';
 import {openScanner} from './scanner.js?v=6';
 import {lookupProduct} from './scan-utils.js?v=6';
 import {marketKey,marketOptions,dayKey,periodPurchases,comparePurchases} from './comparison.js?v=7.3';
@@ -29,6 +30,8 @@ function retainUpgrade(){try{keepUpgradeRecovery()}catch(e){$('#backupStatus').t
 function render(){renderWorkspace();renderList();renderMarket();renderHistory();renderCompare();$("#budget").value=state.budget||""}
 const openSectors={list:new Set(),market:new Set()},initialized={list:new Set(),market:new Set()};
 let editing=null,returnView='list',pendingScan=null;
+const expandedProducts=new Set(),priceSessions=new WeakMap();
+const productKey=id=>JSON.stringify([state.active,id]);
 const qtyText=i=>Number(i.qty).toLocaleString('pt-BR',{maximumFractionDigits:3})+' '+(i.unit||'un');
 const priceText=v=>hasPrice(v)?money(v):'Sem preço';
 function sectorGroups(target,view,markup){
@@ -55,10 +58,10 @@ function refreshMarketTotals(){
 }
 function renderMarket(){
  refreshMarketTotals();$('#marketEmpty').classList.toggle('hidden',!!state.items.length);
- sectorGroups($('#marketItems'),'market',i=>`<article class="item marketItem ${i.checked?'checked':''}"><div class="marketProduct"><label><input type="checkbox" data-check="${esc(i.id)}" ${i.checked?'checked':''}><span>${esc(i.name)}</span></label><span class="priceBadge ${hasPrice(i.market)?'':'unpriced'}">${priceText(i.market)}${hasPrice(i.market)?' / '+esc(i.unit||'un'):''}</span></div>
- <div class="marketPrimary"><div class="qtyEditor"><label for="qty-${esc(i.id)}">Quantidade</label><div class="qtyStepper"><input id="qty-${esc(i.id)}" aria-label="Quantidade de ${esc(i.name)}" data-id="${esc(i.id)}" data-field="qty" type="number" inputmode="decimal" min="0.001" step="0.001" max="100000" value="${i.qty}"><div class="qtyArrows"><button type="button" data-step="1" data-product="${esc(i.id)}" aria-label="Aumentar quantidade de ${esc(i.name)}">▲</button><button type="button" data-step="-1" data-product="${esc(i.id)}" aria-label="Diminuir quantidade de ${esc(i.name)}">▼</button></div></div><select aria-label="Unidade de ${esc(i.name)}" data-id="${esc(i.id)}" data-field="unit"><option value="un" ${(i.unit||'un')==='un'?'selected':''}>Unidade / pacote</option><option value="kg" ${i.unit==='kg'?'selected':''}>kg</option><option value="L" ${i.unit==='L'?'selected':''}>Litro</option></select></div>
- <label class="priceEditor">Preço unitário (opcional)<input aria-label="Preço de ${esc(i.name)}" data-id="${esc(i.id)}" data-field="market" type="number" inputmode="decimal" min="0" step=".01" max="1000000000" placeholder="Sem preço" value="${hasPrice(i.market)?i.market:''}">${hasPrice(i.expected)?'<span class="meta">Previsto: '+esc(money(i.expected))+'</span>':''}<span class="meta itemSubtotal">${hasPrice(i.market)?'Subtotal: '+money(line(i.qty,i.market)/100):'Subtotal: —'}</span></label></div>
- <div class="actions marketItemActions"><button type="button" data-scan-price="price" data-product="${esc(i.id)}">🏷️ Preço</button><button type="button" data-scan-price="label" data-product="${esc(i.id)}">📷 Etiqueta</button><details class="itemMenu"><summary aria-label="Opções de ${esc(i.name)}">⋮</summary><div class="actions"><button type="button" data-edit="${esc(i.id)}">Editar</button><button class="danger" type="button" data-del="${esc(i.id)}">Excluir</button></div></details></div></article>`);
+ sectorGroups($('#marketItems'),'market',i=>{const expanded=expandedProducts.has(productKey(i.id));return `<article class="item marketItem ${i.checked?'checked':''}"><div class="marketProduct"><label><input type="checkbox" data-check="${esc(i.id)}" ${i.checked?'checked':''}><span>${esc(i.name)}</span></label><span class="priceBadge ${hasPrice(i.market)?'':'unpriced'}" ${expanded?'':'hidden'}>${priceText(i.market)}${hasPrice(i.market)?' / '+esc(i.unit||'un'):''}</span><button type="button" class="marketToggle" data-toggle-product="${esc(i.id)}" aria-expanded="${expanded}" aria-controls="market-details-${esc(i.id)}" aria-label="${expanded?'Recolher':'Expandir'} ${esc(i.name)}">${expanded?'−':'+'}</button></div>
+ <div class="marketDetails" id="market-details-${esc(i.id)}" ${expanded?'':'hidden'}><div class="marketPrimary"><div class="qtyEditor"><label for="qty-${esc(i.id)}">Quantidade</label><div class="qtyStepper"><input id="qty-${esc(i.id)}" aria-label="Quantidade de ${esc(i.name)}" data-id="${esc(i.id)}" data-field="qty" type="number" inputmode="decimal" min="0.001" step="0.001" max="100000" value="${i.qty}"><div class="qtyArrows"><button type="button" data-step="1" data-product="${esc(i.id)}" aria-label="Aumentar quantidade de ${esc(i.name)}">▲</button><button type="button" data-step="-1" data-product="${esc(i.id)}" aria-label="Diminuir quantidade de ${esc(i.name)}">▼</button></div></div><select aria-label="Unidade de ${esc(i.name)}" data-id="${esc(i.id)}" data-field="unit"><option value="un" ${(i.unit||'un')==='un'?'selected':''}>Unidade / pacote</option><option value="kg" ${i.unit==='kg'?'selected':''}>kg</option><option value="L" ${i.unit==='L'?'selected':''}>Litro</option></select></div>
+ <label class="priceEditor">Preço unitário (opcional)<input aria-label="Preço de ${esc(i.name)}" data-id="${esc(i.id)}" data-field="market" type="text" inputmode="decimal" autocomplete="off" placeholder="0,00" value="${displayPrice(i.market)}">${hasPrice(i.expected)?'<span class="meta">Previsto: '+esc(money(i.expected))+'</span>':''}<span class="meta itemSubtotal">${hasPrice(i.market)?'Subtotal: '+money(line(i.qty,i.market)/100):'Subtotal: —'}</span></label></div>
+ <div class="actions marketItemActions"><button type="button" data-scan-price="price" data-product="${esc(i.id)}">🏷️ Preço</button><button type="button" data-scan-price="label" data-product="${esc(i.id)}">📷 Etiqueta</button><details class="itemMenu"><summary aria-label="Opções de ${esc(i.name)}">⋮</summary><div class="actions"><button type="button" data-edit="${esc(i.id)}">Editar</button><button class="danger" type="button" data-del="${esc(i.id)}">Excluir</button></div></details></div></div></article>`});
 }
 let reportIndex=null;
 function historyResults(){
@@ -161,12 +164,12 @@ function openForm(sector,view='list',item=null,scan=null){
 function applyPrice(i,v){i.market=v;i.shelf=v;}
 function applyLabel(i,v){if(i.barcode&&v.barcode&&i.barcode!==v.barcode){toast('O código da etiqueta é diferente. Use o leitor de novas etiquetas para incluir outro produto.');return false;}if((i.unit||'un')!==v.unit){toast('A unidade da etiqueta é diferente da lista. Edite a unidade e a quantidade antes de aplicar.');return false;}if(i.name.trim().toLocaleLowerCase('pt-BR')!==v.name.trim().toLocaleLowerCase('pt-BR')&&!confirm('Etiqueta: '+v.name+' • '+money(v.price)+' por '+v.unit+'. Aplicar ao produto '+i.name+' ('+qtyText(i)+')? Confira o tamanho da embalagem.'))return false;applyPrice(i,v.price);if(v.barcode)i.barcode=v.barcode;return true;}
 $('#scanBarcode').onclick=()=>{if(!requireConsent())return;openScanner('barcode',code=>{
- const current=state.items.find(i=>i.barcode===code);if(current){openSectors.market.add(current.sector);renderMarket();toast('Produto localizado na lista: '+current.name);return;}
+ const current=state.items.find(i=>i.barcode===code);if(current){openSectors.market.add(current.sector);expandedProducts.add(productKey(current.id));renderMarket();toast('Produto localizado na lista: '+current.name);return;}
  const known=lookupProduct(state,code);openForm(known?.sector||sectorFor(known?.name||''),'market',null,{name:known?.name||'',unit:known?.unit||'un',barcode:code,price:null});toast('Confira o nome e a quantidade antes de adicionar.');
  })};
 $('#scanLabel').onclick=()=>{if(requireConsent())openScanner('label',v=>{
  const current=state.items.find(i=>v.barcode&&i.barcode===v.barcode)||state.items.find(i=>i.name.trim().toLocaleLowerCase('pt-BR')===v.name.trim().toLocaleLowerCase('pt-BR'));
- if(current){if(applyLabel(current,v)&&save()){renderMarket();toast('Etiqueta aplicada ao produto da lista.');}return;}
+ if(current){if(applyLabel(current,v)&&save()){expandedProducts.add(productKey(current.id));renderMarket();toast('Etiqueta aplicada ao produto da lista.');}return;}
  openForm(sectorFor(v.name),'market',null,v);toast('Confira nome, unidade e quantidade. O preço será registrado ao adicionar.');
  })};
 $('#goMarket').onclick=()=>setView('market');
@@ -191,6 +194,7 @@ function editOrDelete(e,view){
 }
 $('#items').addEventListener('click',e=>editOrDelete(e,'list'));
 $('#marketItems').addEventListener('click',e=>{
+ const toggle=e.target.closest('[data-toggle-product]');if(toggle){const id=toggle.dataset.toggleProduct,i=state.items.find(x=>x.id===id);if(!i)return;const key=productKey(id),expanded=!expandedProducts.has(key);if(expanded)expandedProducts.add(key);else expandedProducts.delete(key);const row=toggle.closest('.marketItem');const panel=row.querySelector('.marketDetails'),badge=row.querySelector('.priceBadge');panel.hidden=!expanded;badge.hidden=!expanded;toggle.textContent=expanded?'−':'+';toggle.setAttribute('aria-expanded',String(expanded));toggle.setAttribute('aria-label',(expanded?'Recolher ':'Expandir ')+i.name);return;}
  const step=e.target.closest('[data-step]');if(step){if(!requireConsent())return;const i=state.items.find(x=>x.id===step.dataset.product);if(!i)return;i.qty=adjustQuantity(i.qty,i.unit||'un',Number(step.dataset.step));i.qtySpecified=true;if(save())updateMarketItem(step.closest('.marketItem'),i);return;}
  const b=e.target.closest('[data-scan-price]');if(!b){editOrDelete(e,'market');return;}if(!requireConsent())return;
  const id=b.dataset.product,mode=b.dataset.scanPrice;
@@ -202,8 +206,48 @@ $('#marketItems').addEventListener('change',e=>{
  if(!x.dataset.field)return;const i=state.items.find(a=>a.id===x.dataset.id);if(!i)return;
  if(x.dataset.field==='qty'){const v=validQuantity(x.value);if(v===null){x.value=i.qty;toast('Digite uma quantidade maior que zero, com até 3 casas decimais.');return;}i.qty=v;i.qtySpecified=true;if(save())updateMarketItem(x.closest('.marketItem'),i);return;}
  if(x.dataset.field==='unit'){if(!['un','kg','L'].includes(x.value))return;if((i.unit||'un')!==x.value){if([i.market,i.shelf,i.expected].some(hasPrice)&&!confirm('Ao alterar a unidade, os preços registrados deste produto serão limpos. Continuar?')){x.value=i.unit||'un';return;}i.unit=x.value;i.unitSpecified=true;i.market=i.shelf=i.expected=null;i.barcode='';if(save()){renderMarket();toast('Unidade atualizada.');}}return;}
- const v=x.value.trim()===''?null:parsePrice(x.value);if(x.value.trim()!==''&&v===null){x.value=i.market??'';toast('Digite um preço válido.');return;}
- applyPrice(i,v);if(save())updateMarketItem(x.closest('.marketItem'),i);
+ if(x.dataset.field==='market'&&!priceSessions.has(x)){const parsed=parseMoneyDraft(x.value);if(!parsed){x.value=displayPrice(i.market);toast('Digite um preço válido.');return;}applyMarketDraft(x,i,parsed);}
+});
+// O preço permanece opcional: 0,00 visual não grava zero sem edição.
+function applyMarketDraft(x,i,parsed){
+ if(!requireConsent())return false;
+ if(i.market===parsed.value&&i.shelf===parsed.value)return true;
+ applyPrice(i,parsed.value);if(!save())return false;
+ updateMarketItem(x.closest('.marketItem'),i);return true;
+}
+function priceItem(x){return x.dataset.field==='market'?state.items.find(i=>i.id===x.dataset.id):null}
+function beginPrice(x,i){
+ const session={raw:hasPrice(i.market)?displayPrice(i.market):'',pristine:true,left:true};priceSessions.set(x,session);
+ x.setSelectionRange?.(0,0);return session;
+}
+function applyDraftEdit(x,i,session,result){
+ if(!result)return;
+ if(!applyMarketDraft(x,i,result))return;
+ session.raw=result.raw;session.pristine=false;session.left=false;
+ x.value=priceDraftDisplay(result.raw);x.setSelectionRange?.(result.caret,result.caret);
+}
+const marketRoot=$('#marketItems');
+marketRoot.addEventListener('focusin',e=>{const x=e.target,i=priceItem(x);if(i)beginPrice(x,i)});
+marketRoot.addEventListener('click',e=>{const x=e.target,i=priceItem(x);if(i){const session=priceSessions.get(x);if(session?.left){session.left=false;x.setSelectionRange?.(0,0)}}});
+marketRoot.addEventListener('beforeinput',e=>{
+ const x=e.target,i=priceItem(x);if(!i||!e.cancelable||e.isComposing)return;
+ const type=e.inputType||'';if(!['deleteContentBackward','deleteContentForward','deleteByCut','insertText','insertReplacementText','insertFromPaste','insertFromDrop'].includes(type)||type.startsWith('insert')&&e.data==null)return;
+ const session=priceSessions.get(x)||beginPrice(x,i);const result=editMoney(session.raw,x.selectionStart,x.selectionEnd,type,e.data??'',session.pristine);
+ e.preventDefault();applyDraftEdit(x,i,session,result);
+});
+marketRoot.addEventListener('paste',e=>{
+ const x=e.target,i=priceItem(x);if(!i||!e.clipboardData)return;
+ const session=priceSessions.get(x)||beginPrice(x,i),result=editMoney(session.raw,x.selectionStart,x.selectionEnd,'insertFromPaste',e.clipboardData.getData('text'),session.pristine);
+ e.preventDefault();applyDraftEdit(x,i,session,result);
+});
+marketRoot.addEventListener('input',e=>{
+ const x=e.target,i=priceItem(x);if(!i||e.isComposing)return;
+ const session=priceSessions.get(x)||beginPrice(x,i),result=parseMoneyDraft(x.value);
+ if(!result){x.value=priceDraftDisplay(session.raw);return;}
+ applyDraftEdit(x,i,session,{...result,caret:Math.min(x.selectionStart??result.raw.length,result.raw.length)});
+});
+marketRoot.addEventListener('focusout',e=>{
+ const x=e.target,i=priceItem(x);if(i){x.value=displayPrice(i.market);priceSessions.delete(x)}
 });
 function updateMarketItem(row,i){
  refreshMarketTotals();if(!row)return;const qty=row.querySelector('[data-field="qty"]');if(qty)qty.value=i.qty;
@@ -315,10 +359,10 @@ async function prepareOffline(){
    if(!("serviceWorker"in navigator)||!("caches"in window)||!isSecureContext)throw Error();
    await navigator.serviceWorker.register("sw.js");
    const active=await navigator.serviceWorker.ready;
-   const cache=await caches.open("precocerto-portfolio-v7.3-"+active.scope);
+   const cache=await caches.open("precocerto-portfolio-v7.4-"+active.scope);
    const requests=await cache.keys();
    const names=requests.map(r=>new URL(r.url).pathname.split("/").pop());
-   const ready=["index.html","app.js","scanner.js","label-reader.js","shopping.js","backup.js","history-report.js","worker.min.js","tesseract-core-lstm.wasm.js","eng.traineddata.gz","storage.js","zxing-browser.min.js"].every(n=>names.includes(n));
+   const ready=["index.html","app.js","scanner.js","label-reader.js","shopping.js","backup.js","history-report.js","price-input.js","worker.min.js","tesseract-core-lstm.wasm.js","eng.traineddata.gz","storage.js","zxing-browser.min.js"].every(n=>names.includes(n));
    out.textContent=ready?"Offline pronto • "+(navigator.onLine?"online":"sem internet"):"Preparando arquivos offline…";
    $("#prepareOffline").hidden=ready;
   }catch{out.textContent="Offline ainda não preparado";$("#prepareOffline").hidden=false;}

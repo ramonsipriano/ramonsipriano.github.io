@@ -165,3 +165,9 @@ main{padding-top:10px}.demoNotice{display:block;padding:6px 10px;margin:0 0 8px;
  #reportDialog[open] .actions{display:none!important}
  #reportDialog[open] .reportLine{break-inside:avoid}
 }
+
+/* V7.4: controles individuais recolhidos, sem esconder a seleção do carrinho. */
+.marketToggle{flex:0 0 44px;min-width:44px;min-height:44px;padding:3px;font-size:1.2rem;line-height:1}
+.marketDetails{display:grid;gap:8px}
+.marketDetails[hidden],.marketProduct .priceBadge[hidden]{display:none!important}
+.priceEditor input[data-field="market"]{text-align:left; font-variant-numeric:tabular-nums}
